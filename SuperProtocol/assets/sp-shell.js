@@ -38,7 +38,7 @@
    * changes in a way its own script depends on. */
   const PAGES = [
     { section: 'clusters', path: '/swarm-clusters.html', label: 'Clusters', version: 2 },
-    { section: 'create', path: '/swarm-create.html', label: 'Create cluster', version: 1 },
+    { section: 'create', path: '/swarm-create.html', label: 'Create cluster', version: 2 },
     { section: 'nodes', path: '/swarm-nodes.html', label: 'Add node', version: 1 },
     { section: 'releases', path: '/swarm-releases.html', label: 'Releases', version: 1 },
     { section: 'flavors', path: '/spvm-flavors.html', label: 'Flavors', version: 1 },

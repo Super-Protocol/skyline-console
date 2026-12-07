@@ -23,15 +23,6 @@
   font-size: var(--sp-text-xs);
 }
 
-/* The page-level policy disclosure sits after the list, so it needs the top
-   rule the in-card disclosure inherits from the card body. */
-.sp-policy {
-  margin-top: var(--sp-space-5);
-  background: var(--sp-surface-1);
-  border: var(--sp-border) solid var(--sp-line);
-  border-radius: var(--sp-radius-xl);
-}
-
 /* Inside a card the request log and the node table follow the disclosure's
    own padding; the table also needs room to breathe above the card edge. */
 .sp-card .sp-table-wrap {

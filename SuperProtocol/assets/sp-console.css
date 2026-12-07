@@ -178,6 +178,7 @@
   --sp-col-block: 180px;
   --sp-col-rule: 230px;
   --sp-dialog-max: 520px;
+  --sp-pre-max: 360px;
 
   /* motion */
   --sp-transition: 150ms ease-out;
@@ -1082,6 +1083,17 @@ a.sp-pill:hover {
   color: var(--sp-danger);
 }
 
+.sp-note-ok {
+  background: var(--sp-ok-soft);
+  border-color: var(--sp-ok-line);
+  color: var(--sp-ink-2);
+}
+
+.sp-note-ok b,
+.sp-note-ok .sp-g {
+  color: var(--sp-ok);
+}
+
 .sp-note-info {
   background: var(--sp-accent-soft);
   border-color: var(--sp-accent-line);
@@ -1099,13 +1111,18 @@ a.sp-pill:hover {
 
 .sp-log {
   display: grid;
+  /* An explicit track that may shrink: a track sized `auto` or `1fr` cannot
+     go below its content's min-content width, and a request ID is one
+     unbreakable token. Without minmax(0, …) one long row widens the whole log
+     past its container, which at 390px is a scrollbar on the page. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0;
   padding: 0 var(--sp-space-5) var(--sp-space-5);
 }
 
 .sp-log .sp-ev {
   display: grid;
-  grid-template-columns: var(--sp-dot-md) 1fr auto;
+  grid-template-columns: var(--sp-dot-md) minmax(0, 1fr) auto;
   gap: var(--sp-space-3);
   align-items: start;
   padding: var(--sp-space-2) 0;
@@ -1154,6 +1171,9 @@ a.sp-pill:hover {
    the operator team, so it is copyable rather than merely printed. */
 .sp-log .sp-rid {
   display: flex;
+  /* The row's prose breaks anywhere so a long machine string can wrap; the
+     label in front of a request ID is prose and must not be cut in half. */
+  overflow-wrap: normal;
   align-items: baseline;
   gap: var(--sp-space-1);
   margin-top: var(--sp-space-1);
@@ -1654,7 +1674,21 @@ details.sp-card[open] > summary.sp-card-head {
   grid-template-columns: repeat(auto-fit, minmax(var(--sp-col-rule), 1fr));
 }
 
-.sp-fields-2 > .sp-field-wide {
+/* Two fields to a row at most, whatever the room. auto-fit would make four
+   columns of a form the width of the shell, and a label four columns away
+   from the next one is a form nobody reads top to bottom. */
+.sp-fields-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* A field is a label, a control and a hint. In a row whose other field has
+   more of them, the extra height belongs under the control, not inside it. */
+.sp-fields-pair > .sp-field {
+  align-content: start;
+}
+
+.sp-fields-2 > .sp-field-wide,
+.sp-fields-pair > .sp-field-wide {
   grid-column: 1 / -1;
 }
 
@@ -1696,6 +1730,11 @@ details.sp-card[open] > summary.sp-card-head {
   color: var(--sp-danger);
 }
 
+/* A status line between the page head and the work it describes. */
+.sp-status-line {
+  margin: 0 0 var(--sp-space-5);
+}
+
 /* Page navigation for a paginated history. */
 .sp-pager {
   display: flex;
@@ -1714,6 +1753,50 @@ details.sp-card[open] > summary.sp-card-head {
 .sp-flag {
   margin-left: var(--sp-space-1);
   color: var(--sp-warn);
+}
+
+/* ==========================================================================
+   Page-level blocks shared by more than one page
+   ========================================================================== */
+
+/* A disclosure that sits on the page rather than inside a card: it has to
+   bring the surface the card body would have given it. */
+.sp-policy {
+  margin-top: var(--sp-space-5);
+  background: var(--sp-surface-1);
+  border: var(--sp-border) solid var(--sp-line);
+  border-radius: var(--sp-radius-xl);
+}
+
+/* The request log as a page-level block. .sp-log carries its own padding, so
+   the surface around it adds only the room above the first row. */
+.sp-logbox {
+  padding-top: var(--sp-space-4);
+  background: var(--sp-surface-1);
+  border: var(--sp-border) solid var(--sp-line);
+  border-radius: var(--sp-radius-xl);
+}
+
+/* A block of text a machine produced — a rendered template, a manifest. It
+   scrolls in both directions rather than wrapping: a YAML file whose lines
+   are re-wrapped is a different file to read. Being a scroll region is also
+   what keeps it inside the viewport at 390px. */
+.sp-pre {
+  max-height: var(--sp-pre-max);
+  margin: 0;
+  padding: var(--sp-space-3) var(--sp-space-4);
+  overflow: auto;
+  background: var(--sp-surface-2);
+  border: var(--sp-border) solid var(--sp-line);
+  border-radius: var(--sp-radius-md);
+  color: var(--sp-ink-2);
+  font: var(--sp-weight-regular) var(--sp-text-2xs) / var(--sp-leading-relaxed) var(--sp-font-mono);
+  tab-size: 2;
+}
+
+.sp-pre:focus-visible {
+  outline: var(--sp-focus-ring) solid var(--sp-accent);
+  outline-offset: var(--sp-focus-offset);
 }
 
 /* ==========================================================================
@@ -1748,6 +1831,10 @@ details.sp-card[open] > summary.sp-card-head {
 
   #sp-shell > .sp-scope {
     margin-left: 0;
+  }
+
+  .sp-fields-pair {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .sp-head .sp-acts,
