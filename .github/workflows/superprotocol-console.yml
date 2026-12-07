@@ -32,7 +32,7 @@ jobs:
           git diff --check
       - name: Check the standalone console assets parse
         run: |
-          for script in SuperProtocol/assets/*.js SuperProtocol/test/fixtures/*.js; do
+          for script in SuperProtocol/assets/*.js SuperProtocol/test/fixtures/*.js SuperProtocol/test/helpers/*.js; do
             node --check "$script"
           done
 
