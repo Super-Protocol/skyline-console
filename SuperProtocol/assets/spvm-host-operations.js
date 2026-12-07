@@ -277,7 +277,7 @@
         /* The dialog is modal, but neither a refresh of the history nor one
          * raised by an operation reaching SUCCEEDED is blocked by it. A row
          * that was replaced while the question stood submits nothing. */
-        if (!requests.live(panel)) return;
+        if (!requests.live(panel) || generation !== view) return;
         if (pending || closed || !verified || saved(key)) return;
         if (!requests.writable(message)) return;
       }
