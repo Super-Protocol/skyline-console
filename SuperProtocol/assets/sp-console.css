@@ -170,6 +170,7 @@
   --sp-icon: 15px;
 
   /* layout */
+  --sp-fade: 28px;
   --sp-shell-max: 1180px;
   --sp-measure: 62ch;
   --sp-glow-h: 320px;
@@ -692,6 +693,14 @@ a.sp-pill:hover {
   border-color: var(--sp-warn-line);
 }
 
+.sp-card-bad::before {
+  background: var(--sp-danger);
+}
+
+.sp-card-bad {
+  border-color: var(--sp-danger-line);
+}
+
 .sp-card-busy::before {
   background: var(--sp-accent);
 }
@@ -752,6 +761,52 @@ a.sp-pill:hover {
 }
 
 .sp-meta button:hover {
+  color: var(--sp-accent);
+}
+
+/* ==========================================================================
+   Copyable identifier — a UUID, a request ID, a measurement hash
+   ==========================================================================
+   An identifier is one atom. A UUID that wraps is a UUID an operator cannot
+   read, compare or select: it loses its shape and half of it lands on the
+   next line. Giving it its own scrollbar is no better — a scroll region a
+   keyboard cannot reach is an accessibility failure, and a hidden half is
+   still hidden. So the string stays on one line, truncates with an ellipsis
+   when the column is narrower than it is, and ships a copy button: the whole
+   value is one click away. That button is what overflow-wrap: anywhere was
+   standing in for; the title attribute is an extra, not the way out.
+   ========================================================================== */
+
+.sp-copyable {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--sp-space-2);
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--sp-font-mono);
+}
+
+.sp-copyable .sp-uuid {
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sp-copyable button {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sp-ink-3);
+  font: var(--sp-weight-medium) var(--sp-text-2xs) / var(--sp-leading-snug) var(--sp-font-sans);
+  text-decoration: underline;
+  text-underline-offset: var(--sp-underline-offset);
+  cursor: pointer;
+}
+
+.sp-copyable button:hover {
   color: var(--sp-accent);
 }
 
@@ -1093,6 +1148,25 @@ a.sp-pill:hover {
   color: var(--sp-ink-3);
   font: var(--sp-weight-regular) var(--sp-text-2xs) / var(--sp-leading-relaxed) var(--sp-font-mono);
   white-space: nowrap;
+}
+
+/* The request ID that produced the row — the string the operator quotes to
+   the operator team, so it is copyable rather than merely printed. */
+.sp-log .sp-rid {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-space-1);
+  margin-top: var(--sp-space-1);
+  min-width: 0;
+  color: var(--sp-ink-3);
+  font: var(--sp-weight-regular) var(--sp-text-2xs) / var(--sp-leading-normal) var(--sp-font-sans);
+}
+
+/* An empty log still says so, rather than collapsing to nothing. */
+.sp-log .sp-log-empty {
+  margin: 0;
+  color: var(--sp-ink-3);
+  font-size: var(--sp-text-xs);
 }
 
 /* ==========================================================================
@@ -1449,10 +1523,21 @@ dialog.sp-dialog::backdrop {
     font-size: var(--sp-text-xl);
   }
 
+  /* The nav becomes a horizontal scroller here, and a scroller with a hard
+     edge looks like a list that simply ends. The mask fades the trailing
+     edge so the cut is visible as a cut. Both axes of the gradient are in
+     the trailing direction only — fading the leading edge would hide the
+     current section, which is the one row that must stay readable. */
   .sp-nav {
     order: 3;
     width: 100%;
     margin-left: 0;
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - var(--sp-fade)), transparent 100%);
+  }
+
+  /* Scrolled to the end there is nothing left to reveal, so the cue goes. */
+  .sp-nav:not([data-overflow='true']) {
+    mask-image: none;
   }
 
   #sp-shell > .sp-scope {

@@ -1,0 +1,193 @@
+{
+  "clusters": [
+    {
+      "host_health_warning": null,
+      "history_warning": null,
+      "recovery_policy": "MANUAL",
+      "metadata_warning": false,
+      "url": null,
+      "publication": {
+        "status": "NOT_REQUESTED",
+        "phase": "NOT_REQUESTED"
+      },
+      "can_publish": false,
+      "publication_existing": false,
+      "discovery": null,
+      "can_add_node": true,
+      "diagnostics": null,
+      "can_delete": false,
+      "deletion": {
+        "status": "RUNNING",
+        "phase": "RETIRING",
+        "dns_cleanup": "external"
+      },
+      "deletion_unavailable_reason": "Deletion has already been requested. Check its status.",
+      "id": "d2b6f4a0-1e37-4c8a-9b55-3f0a7c9d1e88",
+      "name": "fixture-cluster-deleting",
+      "status": "DELETING",
+      "expected": 3,
+      "ready_nodes": 0,
+      "minimum_ready_nodes": 3,
+      "not_ready_nodes": 3,
+      "instance_count": 3,
+      "nodes": [
+        {
+          "id": "00000000-0000-4000-8000-000000000000",
+          "name": "fixture-node-seed",
+          "status": "ACTIVE",
+          "role": "seed",
+          "signature": null,
+          "readiness": "READY",
+          "compute_host": "fixture-host-a",
+          "host_status": "UP",
+          "issue": null
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000000",
+          "name": "fixture-node-join-1",
+          "status": "ACTIVE",
+          "role": "join",
+          "signature": null,
+          "readiness": "READY",
+          "compute_host": "fixture-host-b",
+          "host_status": "UP",
+          "issue": null
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000000",
+          "name": "fixture-node-join-2",
+          "status": "ACTIVE",
+          "role": "join",
+          "signature": null,
+          "readiness": "READY",
+          "compute_host": "fixture-host-c",
+          "host_status": "UP",
+          "issue": null
+        }
+      ]
+    },
+    {
+      "host_health_warning": null,
+      "history_warning": null,
+      "recovery_policy": "MANUAL",
+      "metadata_warning": false,
+      "url": "https://fixture-cluster-active.swarm.example.invalid/",
+      "publication": {
+        "status": "SUCCEEDED",
+        "phase": "UI_READY",
+        "publication": "UI_READY",
+        "url": "https://fixture-cluster-active.swarm.example.invalid/"
+      },
+      "can_publish": false,
+      "publication_existing": false,
+      "discovery": {
+        "status": "READY",
+        "last_success_at": 1764000000,
+        "gateway_count": 3,
+        "reason": null
+      },
+      "can_add_node": true,
+      "diagnostics": {
+        "recovery_policy": "MANUAL",
+        "contacts": [
+          {
+            "instance_uuid": "00000000-0000-4000-8000-000000000000",
+            "node_name": "fixture-node-seed",
+            "role": "seed",
+            "ip": "10.0.0.21"
+          }
+        ],
+        "blockers": [],
+        "vm_ready_nodes": 4,
+        "public_ui": {
+          "state": "UI_READY",
+          "live_checked": false,
+          "note": "Last publication observation."
+        },
+        "addition_precheck": "PASSED",
+        "admission_note": "Read-only precheck, not a reservation. Resources and identity are checked again on Add node."
+      },
+      "can_delete": true,
+      "deletion": null,
+      "deletion_unavailable_reason": null,
+      "id": "b7c1d08f-3a64-42f8-9c17-5e9a0b4d2c10",
+      "name": "fixture-cluster-active",
+      "status": "ACTIVE",
+      "expected": 4,
+      "ready_nodes": 4,
+      "minimum_ready_nodes": 3,
+      "not_ready_nodes": 0,
+      "instance_count": 4,
+      "nodes": [
+        {
+          "id": "00000000-0000-4000-8000-000000000000",
+          "name": "fixture-node-seed",
+          "status": "ACTIVE",
+          "role": "seed",
+          "signature": {
+            "trust": "confidential",
+            "measurement": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "measurement_type": "TDX_MRTD",
+            "signature_status": "PRESENT",
+            "measurement_api": "http://10.0.0.11:9180/api/v1/getMeasure"
+          },
+          "readiness": "READY",
+          "compute_host": "fixture-host-a",
+          "host_status": "UP",
+          "issue": null
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000000",
+          "name": "fixture-node-join-1",
+          "status": "ACTIVE",
+          "role": "join",
+          "signature": {
+            "trust": "confidential",
+            "measurement": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "measurement_type": "TDX_MRTD",
+            "signature_status": "PRESENT",
+            "measurement_api": "http://10.0.0.11:9180/api/v1/getMeasure"
+          },
+          "readiness": "READY",
+          "compute_host": "fixture-host-a",
+          "host_status": "UP",
+          "issue": null
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000000",
+          "name": "fixture-node-join-2",
+          "status": "ACTIVE",
+          "role": "join",
+          "signature": {
+            "trust": "confidential",
+            "measurement": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "measurement_type": "TDX_MRTD",
+            "signature_status": "PRESENT",
+            "measurement_api": "http://10.0.0.11:9180/api/v1/getMeasure"
+          },
+          "readiness": "READY",
+          "compute_host": "fixture-host-b",
+          "host_status": "UP",
+          "issue": null
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000000",
+          "name": "fixture-node-join-3",
+          "status": "ACTIVE",
+          "role": "join",
+          "signature": {
+            "trust": "confidential",
+            "measurement": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "measurement_type": "TDX_MRTD",
+            "signature_status": "PRESENT",
+            "measurement_api": "http://10.0.0.11:9180/api/v1/getMeasure"
+          },
+          "readiness": "READY",
+          "compute_host": "fixture-host-c",
+          "host_status": "UP",
+          "issue": null
+        }
+      ]
+    }
+  ]
+}

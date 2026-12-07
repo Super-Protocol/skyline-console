@@ -238,6 +238,34 @@ describe('page-version guard', () => {
     expect(result.navigated).toEqual([]);
   });
 
+  it('still spends its one redirect on a URL carrying an older release\'s ?r', () => {
+    // A bookmark, a pinned tab or a pasted link can hold ?r=<older>. That URL
+    // has never been fetched with this build's cache key, so it is still owed
+    // its redirect; treating any ?r as "already tried" would strand exactly
+    // those URLs on stale HTML, which is the case this guard exists for.
+    const expected = SPConsole.expectedVersion('swarm-clusters');
+    meta(`swarm-clusters/${expected - 1}`);
+    const result = check(
+      `https://console.example.org/swarm-clusters.html?r=${expected - 1}`
+    );
+    expect(result.status).toBe('reloading');
+    expect(result.navigated).toHaveLength(1);
+    expect(new URL(result.navigated[0]).searchParams.get('r')).toBe(String(expected));
+  });
+
+  it('stops only once ?r equals the version this build expects', () => {
+    const expected = SPConsole.expectedVersion('swarm-clusters');
+    meta(`swarm-clusters/${expected + 7}`);
+    expect(check(`https://console.example.org/swarm-clusters.html?r=${expected}`).status)
+      .toBe('stale');
+    expect(check(`https://console.example.org/swarm-clusters.html?r=${expected + 1}`).status)
+      .toBe('reloading');
+    expect(check('https://console.example.org/swarm-clusters.html?r=').status)
+      .toBe('reloading');
+    expect(check('https://console.example.org/swarm-clusters.html?r=nonsense').status)
+      .toBe('reloading');
+  });
+
   it('stops at the banner for a page key this build does not know', () => {
     meta('swarm-retired/1');
     const result = check('https://console.example.org/swarm-retired.html');
@@ -262,6 +290,35 @@ describe('page-version guard', () => {
     expect(banners).toHaveLength(1);
     expect(banners[0].getAttribute('role')).toBe('alert');
     expect(banners[0].textContent).toContain(SPConsole.COPY.staleLead);
+  });
+});
+
+describe('narrow-nav overflow cue', () => {
+  it('asks for the fade only while there is content past the trailing edge', () => {
+    expect(SPConsole.navOverflow({ scrollWidth: 600, clientWidth: 360, scrollLeft: 0 })).toBe(true);
+    expect(SPConsole.navOverflow({ scrollWidth: 600, clientWidth: 360, scrollLeft: 240 })).toBe(false);
+    expect(SPConsole.navOverflow({ scrollWidth: 360, clientWidth: 360, scrollLeft: 0 })).toBe(false);
+  });
+
+  it('tolerates the fractional width a real layout produces', () => {
+    // Sub-pixel slack is not content: a 0.4px or 0.8px remainder must not
+    // leave the cue on after the operator has scrolled to the end.
+    expect(SPConsole.navOverflow({ scrollWidth: 360.4, clientWidth: 360, scrollLeft: 0 })).toBe(false);
+    expect(SPConsole.navOverflow({ scrollWidth: 600, clientWidth: 360, scrollLeft: 239.2 })).toBe(false);
+    expect(SPConsole.navOverflow({ scrollWidth: 600, clientWidth: 360, scrollLeft: 230.5 })).toBe(true);
+  });
+
+  it('says no rather than throwing when the numbers are missing', () => {
+    expect(SPConsole.navOverflow(null)).toBe(false);
+    expect(SPConsole.navOverflow({})).toBe(false);
+  });
+
+  it('reflects the answer onto the attribute the stylesheet reads', () => {
+    page('<head></head><body><div class="sp-shell">'
+      + '<header id="sp-shell" data-section="clusters"></header></div></body>');
+    const nav = SPConsole.renderShell({ document }).querySelector('nav.sp-nav');
+    // jsdom lays nothing out, so both widths are 0 and the cue must be off.
+    expect(nav.dataset.overflow).toBe('false');
   });
 });
 
