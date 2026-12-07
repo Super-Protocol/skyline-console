@@ -211,7 +211,7 @@
     }
 
     async function submit(change) {
-      if (busy) return;
+      if (busy || sessionStorage.getItem(key)) return;
       if (!requests.writable(status)) return;
       const body = {
         request_id: crypto.randomUUID(),
@@ -427,7 +427,9 @@
           })),
           experimental_nvswitch: experimental ? experimental.checked : false,
         };
+        if (!requests.writable(status)) return;
         if (!(await requests.ask(COPY.confirmConfigure(host.host)))) return;
+        if (!requests.live(section)) return;
         if (busy || host.blockers.length) return;
         submit({ kind: 'configure', settings });
       } catch (error_) {
@@ -444,7 +446,10 @@
     discover.dataset.discovery = 'true';
     controls.push(discover);
     discover.addEventListener('click', async () => {
-      if (await requests.ask(COPY.confirmDiscover())) submit({ kind: 'discover' });
+      if (!requests.writable(status)) return;
+      if (!(await requests.ask(COPY.confirmDiscover()))) return;
+      if (!requests.live(section)) return;
+      submit({ kind: 'discover' });
     });
     const { details: discovery, body: discoveryBody } = disclosure(COPY.discoveryTitle);
     discoveryBody.append(classed('p', 'sp-hint', COPY.discoveryLead), actions(discover));

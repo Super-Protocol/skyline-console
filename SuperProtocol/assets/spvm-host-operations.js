@@ -259,7 +259,10 @@
     }
 
     async function submit(action) {
-      if (pending || closed) return;
+      /* saved(key) is read fresh, not through `pending`: a row rebuilt while
+       * another copy of it had a review request in flight must not overwrite
+       * that request ID. */
+      if (pending || closed || saved(key)) return;
       if (!requests.writable(message)) return;
       if (action === 'complete') {
         if (!verified) return;
@@ -271,8 +274,11 @@
           )
         );
         if (!answer) return;
-        /* The dialog is modal, but a refresh is not blocked by it. */
-        if (pending || closed || !verified) return;
+        /* The dialog is modal, but neither a refresh of the history nor one
+         * raised by an operation reaching SUCCEEDED is blocked by it. A row
+         * that was replaced while the question stood submits nothing. */
+        if (!requests.live(panel)) return;
+        if (pending || closed || !verified || saved(key)) return;
         if (!requests.writable(message)) return;
       }
       const request = {

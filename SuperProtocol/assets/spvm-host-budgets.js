@@ -467,10 +467,18 @@
       );
       if (!answer) return;
       /* Re-read everything the answer was given about: the dialog is modal,
-       * but the 30-second refresh is not blocked by it. */
+       * but neither the 30-second refresh nor a spvm-hosts-refresh is
+       * blocked by it. A card that was replaced while the question stood
+       * submits nothing at all — there is nobody left to show the result to. */
+      if (!requests.live(panel)) return;
       if (sessionStorage.getItem(key)) return;
       if (!requests.writable(message)) return;
       if (!state || state.generation !== asked) {
+        say(message, COPY.errorMoved);
+        return;
+      }
+      const now = lifecycleView(state, Date.now() / 1000);
+      if (enabled ? !now.canEnable : !now.canDisable) {
         say(message, COPY.errorMoved);
         return;
       }
@@ -668,6 +676,7 @@
         )
       );
       if (!answer) return;
+      if (!requests.live(box)) return;
       if (sessionStorage.getItem(key)) return;
       if (!requests.writable(message)) return;
       const body = {

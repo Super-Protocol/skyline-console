@@ -117,6 +117,20 @@
     return false;
   }
 
+  /* True while the node is still in the document.
+   *
+   * A modal <dialog> does not stop the page the way window.confirm() did. The
+   * 30-second lifecycle refresh, and a spvm-hosts-refresh raised by an
+   * operation that reached SUCCEEDED, both keep running while a question is
+   * on screen, and either rebuilds every card. The closure that asked the
+   * question is then holding DOM nobody is looking at: it must submit
+   * nothing, because the operator would see neither the request ID it
+   * created nor the answer the worker gave. Every caller checks this the
+   * moment ask() resolves. */
+  function live(node) {
+    return Boolean(node) && node.isConnected;
+  }
+
   /* ──────────────────────────────────────────────────────────────────────
    * Confirmation
    * ────────────────────────────────────────────────────────────────────── */
@@ -244,6 +258,7 @@
     stale,
     leaving,
     writable,
+    live,
     field,
     check,
     fill,

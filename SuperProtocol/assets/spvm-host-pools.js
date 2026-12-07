@@ -404,6 +404,9 @@
       }
       const answer = await requests.ask(COPY.confirmApply(host.host, pools.map(poolSummary)));
       if (!answer) return;
+      /* An editor whose card was rebuilt while the question stood submits
+       * nothing: the draft the answer was about is no longer on screen. */
+      if (!requests.live(details)) return;
       if (pending || sessionStorage.getItem(key)) return;
       if (!requests.writable(status)) return;
       const body = {

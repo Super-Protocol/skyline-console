@@ -440,6 +440,136 @@ describe('scheduling', () => {
   });
 });
 
+describe('a card that was rebuilt while the question stood', () => {
+  /* A modal <dialog> does not stop the page the way window.confirm() did: the
+   * 30-second lifecycle refresh, and a spvm-hosts-refresh raised by an
+   * operation that reached SUCCEEDED, both rebuild every card underneath the
+   * dialog. The closure that asked the question is then detached, and its
+   * answer must submit nothing — neither the request ID it would create nor
+   * the worker's answer could ever reach the operator. */
+
+  it('submits no CPU and memory change', async () => {
+    const page = boot();
+    await page.budgets.refresh();
+    await settle();
+    const editor = page.cpuEditor();
+    editor.querySelectorAll('input[type="number"]')[0].value = '64';
+    editor.querySelectorAll('button')[0].click();
+    await settle();
+    expect(dialog().open).toBe(true);
+
+    await page.budgets.refresh();
+    await settle();
+    expect(editor.isConnected).toBe(false);
+
+    dialog().querySelector('.sp-dialog-accept').click();
+    await settle();
+    expect(page.posts()).toHaveLength(0);
+    expect(sessionStorage.getItem('spvm.hostBudget.compute-01')).toBeNull();
+  });
+
+  it('submits no scheduling change', async () => {
+    const page = boot();
+    await page.budgets.refresh();
+    await settle();
+    const panel = document.querySelector('#hosts > details.sp-card .sp-panel');
+    panel.querySelectorAll('button')[1].click();
+    await settle();
+    expect(dialog().open).toBe(true);
+
+    await page.budgets.refresh();
+    await settle();
+
+    dialog().querySelector('.sp-dialog-accept').click();
+    await settle();
+    expect(page.posts()).toHaveLength(0);
+    expect(sessionStorage.getItem('spvm.hostLifecycle.compute-01')).toBeNull();
+  });
+
+  it('submits no pool change', async () => {
+    const page = boot();
+    await page.budgets.refresh();
+    await settle();
+    const editor = page.poolEditor();
+    [...editor.querySelectorAll('button')]
+      .find((node) => node.textContent === 'Review and apply pools')
+      .click();
+    await settle();
+    expect(dialog().open).toBe(true);
+
+    await page.budgets.refresh();
+    await settle();
+
+    dialog().querySelector('.sp-dialog-accept').click();
+    await settle();
+    expect(page.posts()).toHaveLength(0);
+    expect(sessionStorage.getItem('spvm.hostPools.compute-01')).toBeNull();
+  });
+
+  it('submits no GPU change', async () => {
+    const page = boot();
+    await page.budgets.refresh();
+    await settle();
+    const editor = page.gpuEditor();
+    [...editor.querySelectorAll('button')]
+      .find((node) => node.textContent === 'Apply GPU configuration')
+      .click();
+    await settle();
+    expect(dialog().open).toBe(true);
+
+    await page.budgets.refresh();
+    await settle();
+
+    dialog().querySelector('.sp-dialog-accept').click();
+    await settle();
+    expect(page.posts()).toHaveLength(0);
+    expect(sessionStorage.getItem('spvm.hostGpu.compute-01')).toBeNull();
+  });
+
+  it('never lets a GPU editor overwrite a request another copy of it stored', async () => {
+    const page = boot();
+    await page.budgets.refresh();
+    await settle();
+    const save = [...page.gpuEditor().querySelectorAll('button')].find(
+      (node) => node.textContent === 'Save name'
+    );
+
+    /* This editor was built when nothing was stored, so it believes it is
+     * free. Another copy of the same editor — the one that asked a question
+     * before this card replaced it — then stored its request. */
+    const key = 'spvm.hostGpu.compute-01';
+    const inFlight = JSON.stringify({ request_id: 'in-flight', host: 'compute-01' });
+    sessionStorage.setItem(key, inFlight);
+
+    save.click();
+    await settle();
+    expect(page.posts()).toHaveLength(0);
+    // The first request ID is still the one a human can quote.
+    expect(sessionStorage.getItem(key)).toBe(inFlight);
+  });
+
+  it('re-measures the host before a scheduling change it already asked about', async () => {
+    const page = boot();
+    await page.budgets.refresh();
+    await settle();
+    const panel = document.querySelector('#hosts > details.sp-card .sp-panel');
+    panel.querySelectorAll('button')[1].click();
+    await settle();
+
+    // The 30-second refresh reports the host with nothing left to disable,
+    // at the same generation the question was asked about.
+    const moved = fixtures.lifecycle().hosts[0];
+    moved.nova_status = 'disabled';
+    moved.resources = { enabled: false };
+    page.budgets.lifecycleUpdates.get('compute-01')(moved);
+
+    dialog().querySelector('.sp-dialog-accept').click();
+    await settle();
+    expect(page.posts()).toHaveLength(0);
+    expect(panel.querySelector('.sp-status').textContent).toBe(page.budgets.COPY.errorMoved);
+  });
+});
+
 describe('a document the shell marked stale', () => {
   it('refuses the CPU and memory write, and says why', async () => {
     const page = boot({ pageStatus: 'stale' });

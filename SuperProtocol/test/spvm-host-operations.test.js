@@ -285,6 +285,60 @@ describe('closing an operation', () => {
   });
 });
 
+describe('a row that was rebuilt while the question stood', () => {
+  async function awaitingCard() {
+    return [...cards()].find(
+      (node) => node.querySelector('.sp-badge').textContent === 'AWAITING_REVIEW'
+    );
+  }
+
+  it('submits no completion', async () => {
+    const page = boot();
+    await page.operations.refresh();
+    await settle();
+    const card = await awaitingCard();
+    const [check, complete] = card.querySelectorAll('.sp-acts button');
+    check.click();
+    await settle();
+    expect(complete.disabled).toBe(false);
+    const before = page.posts().length;
+
+    complete.click();
+    await settle();
+    expect(dialog().open).toBe(true);
+
+    /* An operation reaching SUCCEEDED raises spvm-hosts-refresh, and the
+     * history redraws underneath the open dialog. */
+    await page.operations.refresh(1, true);
+    await settle();
+    expect(card.isConnected).toBe(false);
+
+    dialog().querySelector('.sp-dialog-accept').click();
+    await settle();
+    expect(page.posts()).toHaveLength(before);
+  });
+
+  it('never overwrites a review request another copy of the row stored', async () => {
+    const page = boot();
+    await page.operations.refresh();
+    await settle();
+    const card = await awaitingCard();
+    const target = card.querySelector('.sp-meta').textContent.slice(9);
+    const check = card.querySelectorAll('.sp-acts button')[0];
+
+    // This row was built when nothing was stored; another copy of it then
+    // stored its review request.
+    const key = `spvm.hostOperation.${target}`;
+    const inFlight = JSON.stringify({ request_id: 'in-flight', target_request_id: target });
+    sessionStorage.setItem(key, inFlight);
+
+    check.click();
+    await settle();
+    expect(page.posts()).toHaveLength(0);
+    expect(sessionStorage.getItem(key)).toBe(inFlight);
+  });
+});
+
 describe('a document the shell marked stale', () => {
   it('refuses to check and refuses to complete', async () => {
     const page = boot({ pageStatus: 'stale' });
