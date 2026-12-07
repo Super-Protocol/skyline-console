@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="sp-page" content="spvm-host-budgets/2">
+<title>Host resource budgets — review copy</title>
+<link rel="stylesheet" href="sp-console.css">
+<link rel="stylesheet" href="sp-console-gallery.css">
+<!-- The fake API has to exist before the page scripts run, so it comes first. -->
+<script src="spvm-host-fixtures.js" defer></script>
+<script src="spvm-host-budgets-review.js" defer></script>
+<script src="sp-shell.js" defer></script>
+<script src="spvm-resource-requests.js" defer></script>
+<script src="spvm-host-operations.js" defer></script>
+<script src="spvm-host-pools.js" defer></script>
+<script src="spvm-host-gpus.js" defer></script>
+<script src="spvm-host-budgets.js" defer></script>
+</head>
+<body>
+<div class="sp-shell">
+
+  <header id="sp-shell" data-section="budgets"></header>
+
+  <!-- Review chrome. It is not part of the page: everything from <main> down
+       is the shipped markup, character for character, and a unit test says so. -->
+  <section class="g-section" aria-labelledby="g-review-title">
+    <h2 class="g-label" id="g-review-title">Review copy</h2>
+    <p class="g-what">The shipped page, on invented data served by a fake
+      <code>/spvm-api/v1/</code>. No real host, project, pool path, PCI address or request ID
+      appears here. Pick the state to judge:</p>
+    <div class="g-frame g-stack">
+      <div class="sp-seg" id="g-scenarios" role="group" aria-label="Fixture state"></div>
+      <p class="sp-lede" id="g-scenario-note"></p>
+    </div>
+  </section>
+
+  <main>
+    <div class="sp-head">
+      <div>
+        <h1 class="sp-title">Host resource budgets</h1>
+        <p class="sp-lede">Choose how much CPU, memory and state storage each host contributes
+          to OpenStack.</p>
+      </div>
+      <div class="sp-acts">
+        <a class="sp-btn sp-btn-ghost" href="/compute/hypervisors-admin">Hypervisors</a>
+        <button id="refresh" type="button" class="sp-btn">Refresh hosts</button>
+      </div>
+    </div>
+
+    <p class="sp-note sp-note-info"><span class="sp-g" aria-hidden="true">i</span><span><b>New
+      hosts start unconfigured and disabled.</b> Set CPU/RAM and at least one enabled state
+      pool, optionally select GPUs, then explicitly Enable the host. Resource changes require an
+      empty host and leave it disabled. Disable blocks new launches without stopping existing
+      VMs; project quotas are unchanged.</span></p>
+
+    <p id="status" class="sp-lede" role="status">Loading hosts…</p>
+
+    <section id="hosts" class="sp-list" aria-label="Compute host budgets"></section>
+
+    <section class="sp-band" aria-labelledby="operations-heading">
+      <div class="sp-head">
+        <div>
+          <h2 class="sp-title-2" id="operations-heading">Operations</h2>
+          <p class="sp-lede">Every administrative request recorded for this project, newest
+            first, with the request ID to quote.</p>
+        </div>
+        <div class="sp-acts">
+          <button id="refresh-operations" type="button" class="sp-btn">Refresh operations</button>
+        </div>
+      </div>
+      <div id="host-operations" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <!-- The one confirmation surface of this page. spvm-resource-requests.js
+       fills it and resolves Confirm to true and everything else — Cancel,
+       Escape — to false, which submits nothing. -->
+  <dialog id="sp-confirm" class="sp-dialog" aria-labelledby="sp-confirm-title">
+    <div class="sp-dialog-body">
+      <h2 class="sp-dialog-title" id="sp-confirm-title"></h2>
+      <div class="sp-dialog-copy"></div>
+      <div class="sp-dialog-acts">
+        <button type="button" class="sp-btn sp-dialog-cancel">Cancel</button>
+        <button type="button" class="sp-btn sp-btn-primary sp-dialog-accept">Confirm</button>
+      </div>
+    </div>
+  </dialog>
+
+</div>
+</body>
+</html>

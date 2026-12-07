@@ -42,7 +42,7 @@
     { section: 'nodes', path: '/swarm-nodes.html', label: 'Add node', version: 1 },
     { section: 'releases', path: '/swarm-releases.html', label: 'Releases', version: 1 },
     { section: 'flavors', path: '/spvm-flavors.html', label: 'Flavors', version: 1 },
-    { section: 'budgets', path: '/spvm-host-budgets.html', label: 'Host resources', version: 1 },
+    { section: 'budgets', path: '/spvm-host-budgets.html', label: 'Host resources', version: 2 },
     { section: 'settings', path: '/spvm-settings.html', label: 'Settings', version: 1 },
   ];
 

@@ -1437,6 +1437,212 @@ dialog.sp-dialog::backdrop {
 }
 
 /* ==========================================================================
+   Collapsible card — a record that opens in place
+   ==========================================================================
+   A <details class="sp-card"> whose <summary class="sp-card-head"> is the
+   same head the static card uses, plus a chevron. The head stays readable
+   while collapsed, so the operator never has to open a record to learn its
+   state.
+   ========================================================================== */
+
+details.sp-card > summary.sp-card-head {
+  list-style: none;
+  cursor: pointer;
+}
+
+details.sp-card > summary.sp-card-head::-webkit-details-marker {
+  display: none;
+}
+
+details.sp-card > summary.sp-card-head::after {
+  content: '';
+  flex: 0 0 auto;
+  align-self: center;
+  width: var(--sp-dot-sm);
+  height: var(--sp-dot-sm);
+  border-right: var(--sp-border) solid var(--sp-ink-3);
+  border-bottom: var(--sp-border) solid var(--sp-ink-3);
+  transform: rotate(45deg);
+  transition: transform var(--sp-transition);
+}
+
+details.sp-card[open] > summary.sp-card-head::after {
+  transform: rotate(-135deg);
+}
+
+details.sp-card > summary.sp-card-head:hover {
+  background: var(--sp-surface-2);
+}
+
+details.sp-card[open] > summary.sp-card-head {
+  border-bottom: var(--sp-border) solid var(--sp-line-soft);
+}
+
+/* `hidden` has to beat a component's own display, or a note that declares
+   display:flex stays on screen while the script believes it is gone. */
+[hidden] {
+  display: none !important;
+}
+
+/* The one value in a row that the operator came to read. */
+.sp-strong {
+  color: var(--sp-ink);
+  font-weight: var(--sp-weight-semibold);
+}
+
+/* A note inside a container that is already padded — a card body, a panel —
+   carries no margin of its own. */
+.sp-note-flush {
+  margin: 0;
+}
+
+/* A section heading below the page title: the same voice, one step down. */
+.sp-title-2 {
+  margin: 0;
+  font: var(--sp-weight-semibold) var(--sp-text-xl) / var(--sp-leading-tight) var(--sp-font-sans);
+  letter-spacing: var(--sp-tracking-snug);
+}
+
+/* ==========================================================================
+   Card body — the padded column inside a card or a disclosure
+   ==========================================================================
+   One class for both, so a disclosure's contents line up with the head of
+   the card that owns it instead of inheriting a second padding.
+   ========================================================================== */
+
+.sp-card-body {
+  display: grid;
+  gap: var(--sp-space-5);
+  min-width: 0;
+  padding: var(--sp-space-4) var(--sp-space-5) var(--sp-space-5);
+}
+
+/* One labelled group inside a body: the eyebrow heading and its content. */
+.sp-sect {
+  display: grid;
+  gap: var(--sp-space-3);
+  min-width: 0;
+}
+
+/* A nested surface: an editor, a lifecycle control group, a draft row. */
+.sp-panel {
+  display: grid;
+  gap: var(--sp-space-4);
+  min-width: 0;
+  padding: var(--sp-space-4);
+  background: var(--sp-surface-2);
+  border: var(--sp-border) solid var(--sp-line);
+  border-radius: var(--sp-radius-lg);
+}
+
+/* A fieldset is the disabling unit for a draft, so it must not also be a
+   visual box: the panel around it is. */
+.sp-group {
+  display: grid;
+  gap: var(--sp-space-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sp-group > legend {
+  padding: 0;
+  color: var(--sp-ink-3);
+  font: var(--sp-weight-medium) var(--sp-text-eyebrow) / var(--sp-leading-snug) var(--sp-font-sans);
+  letter-spacing: var(--sp-tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+/* A fieldset that is also a panel keeps the panel's box: .sp-group only
+   strips the chrome the browser puts on a fieldset. */
+.sp-panel.sp-group {
+  padding: var(--sp-space-4);
+  border: var(--sp-border) solid var(--sp-line);
+}
+
+/* A band of the page: a section that has to stand clear of the one above it. */
+.sp-band {
+  margin-top: var(--sp-space-7);
+}
+
+/* A row of actions. .sp-head .sp-acts and .sp-card-acts push themselves to
+   the trailing edge; on its own the row simply wraps. */
+.sp-acts {
+  display: flex;
+  gap: var(--sp-space-2);
+  flex-wrap: wrap;
+}
+
+/* Two fields side by side where there is room, one where there is not.
+   auto-fit does that without a second breakpoint. */
+.sp-fields-2 {
+  grid-template-columns: repeat(auto-fit, minmax(var(--sp-col-rule), 1fr));
+}
+
+.sp-fields-2 > .sp-field-wide {
+  grid-column: 1 / -1;
+}
+
+/* The same small print as .sp-field .sp-hint, outside a field. */
+.sp-hint {
+  margin: 0;
+  color: var(--sp-ink-3);
+  font-size: var(--sp-text-2xs);
+  overflow-wrap: anywhere;
+}
+
+/* A list of machine-reported strings: filesystems, blocking checks. */
+.sp-items {
+  margin: 0;
+  padding-left: var(--sp-space-5);
+  color: var(--sp-ink-2);
+  font-size: var(--sp-text-xs);
+}
+
+.sp-items li {
+  margin-bottom: var(--sp-space-1);
+  overflow-wrap: anywhere;
+}
+
+/* The live line that carries a request ID and its last reported status.
+   Empty until something was submitted, and then it takes no space. */
+.sp-status {
+  margin: 0;
+  color: var(--sp-ink-2);
+  font-size: var(--sp-text-xs);
+  overflow-wrap: anywhere;
+}
+
+.sp-status:empty {
+  display: none;
+}
+
+.sp-status-bad {
+  color: var(--sp-danger);
+}
+
+/* Page navigation for a paginated history. */
+.sp-pager {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-space-3);
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.sp-pager > span {
+  color: var(--sp-ink-3);
+  font-size: var(--sp-text-xs);
+}
+
+/* The warning glyph on a root-filesystem pool, inline in a table cell. */
+.sp-flag {
+  margin-left: var(--sp-space-1);
+  color: var(--sp-warn);
+}
+
+/* ==========================================================================
    Narrow viewports — nothing overflows at 390px
    ========================================================================== */
 
@@ -1470,6 +1676,7 @@ dialog.sp-dialog::backdrop {
   .sp-nodes,
   .sp-log,
   .sp-rules,
+  .sp-card-body,
   .sp-more > summary {
     padding-left: var(--sp-space-4);
     padding-right: var(--sp-space-4);
