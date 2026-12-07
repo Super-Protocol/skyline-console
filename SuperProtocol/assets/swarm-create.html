@@ -3,64 +3,193 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Create Swarm cluster — OpenStack</title>
+  <!-- Page-version guard (sp-shell.js). Bump this and the row in sp-shell.js
+       PAGES together whenever swarm-create.js starts depending on markup this
+       document did not have. -->
+  <meta name="sp-page" content="swarm-create/2">
+  <title>Create Swarm cluster — Super Protocol console</title>
   <link rel="icon" href="/superprotocol-logo.jpg">
-  <link rel="stylesheet" href="/swarm-nodes.css?v=node-cards-v1">
-  <script src="/spvm-project.js?v=swarm-project-v1" defer></script>
-  <script src="/swarm-create.js?v=node-cards-v1" defer></script>
+  <link rel="stylesheet" href="/sp-console.css">
+  <!-- sp-shell.js first: all four are deferred, deferred scripts run in
+       document order, and swarm-create.js refuses to submit anything when the
+       shell reports that this document came from an earlier release. -->
+  <script src="/sp-shell.js" defer></script>
+  <script src="/spvm-resource-requests.js" defer></script>
+  <script src="/sp-request-log.js" defer></script>
+  <script src="/swarm-create.js" defer></script>
 </head>
-<body><main>
-  <a href="/swarm-clusters.html">← Swarm Clusters</a>
-  <h1>Create Swarm cluster</h1>
-  <p>Choose an approved provider configuration and resources for every node.
-    Use Auto placement or select a compute host for each node (administrators).
-    An explicit host must fit the entire VM; no fallback to another host is used.
-    The seed must pass signature and CA readiness
-    before any join starts. No SSH or VM restart is used.</p>
-  <form id="create-form">
-    <label for="template">Provider configuration</label><select id="template" required disabled></select>
-    <div class="template-actions">
-      <button id="view-template" type="button" disabled>View configuration</button>
-      <button id="new-template" type="button" disabled>Create template from directory</button>
-    </div>
-    <section id="template-editor" hidden>
-      <h2>New provider template</h2>
-      <label for="template-name">Template name</label><input id="template-name" maxlength="40" placeholder="production" disabled>
-      <label for="provider-directory">Provider-config directory on your computer</label>
-      <input id="provider-directory" type="file" webkitdirectory directory multiple disabled>
-      <p>The directory must contain swarm/config.yaml. Files are uploaded over HTTPS
-        and stored privately in Barbican. The template is an independent snapshot;
-        GitHub tokens, PowerDNS API keys and other recognized secrets are masked in previews.</p>
-      <div class="template-actions">
-        <button id="save-template" type="button" disabled>Save template</button>
-        <button id="cancel-template" type="button" disabled>Cancel</button>
+<body>
+<div class="sp-shell">
+
+  <header id="sp-shell" data-section="create"></header>
+
+  <main>
+    <div class="sp-head">
+      <div>
+        <h1 class="sp-title">Create Swarm cluster</h1>
+        <p class="sp-lede">Choose an approved provider configuration and resources for every
+          node.</p>
       </div>
-    </section>
-    <pre id="template-preview" hidden aria-live="polite"></pre>
-    <label for="name">Cluster name</label><input id="name" required maxlength="40" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="my-swarm" disabled>
-    <label for="swarm_domain">Swarm DNS name</label><input id="swarm_domain" type="text" maxlength="253" placeholder="Suggested from cluster name" disabled>
-    <label for="pki_domain">PKI DNS name</label><input id="pki_domain" type="text" maxlength="253" placeholder="ca.&lt;swarm DNS name&gt;" disabled>
-    <button id="suggest-domains" type="button" disabled>Use suggested names</button>
-    <p id="domains"></p>
-    <label for="publication-mode">Swarm UI publication</label>
-    <select id="publication-mode" disabled><option value="public" selected>Public UI — publish and verify HTTPS</option><option value="none">No public UI publication</option></select>
-    <p id="publication-readiness"></p>
-    <p><a href="/spvm-settings.html#publication-settings">Configure Swarm UI publication (administrator)</a></p>
-    <label for="image">SPVM image</label><select id="image" required disabled></select>
-    <p><a href="/swarm-releases.html" target="_blank" rel="noopener">Register SPVM release (administrator)</a>.
-      Reload this form after registering a release.</p>
-    <p>At least three nodes are required. Every launch receives a unique node name.
-      Select each node's CPU, RAM, state disk and GPU through its measured flavor.</p>
-    <div id="nodes"></div>
-    <div class="create-actions">
-      <button id="add-node" type="button" disabled>Add node</button>
-      <button id="submit" type="submit" disabled>Create cluster</button>
+      <div class="sp-acts">
+        <a class="sp-btn sp-btn-ghost" href="/swarm-clusters.html">Swarm clusters</a>
+      </div>
     </div>
-  </form>
-  <p id="status" role="status" aria-live="polite">Loading approved configurations…</p>
-  <p>Resource checks are advisory, not reservations. Failed or interrupted creation
-    retains its resources for review. In public mode the configured publisher
-    waits for Swarm DNS and verifies public HTTPS after instance readiness;
-    instance readiness alone does not mean the public Swarm UI is reachable.</p>
-</main></body>
+
+    <p id="status" class="sp-lede sp-status-line" role="status" aria-live="polite">Loading approved
+      configurations…</p>
+
+    <form id="create-form" class="sp-fields">
+
+      <fieldset class="sp-fieldset">
+        <legend>Release and template</legend>
+        <div class="sp-fields sp-fields-pair">
+          <div class="sp-field">
+            <label for="image">SPVM image</label>
+            <select id="image" required disabled></select>
+            <p class="sp-hint">The measured release every node launches from.
+              <a href="/swarm-releases.html" target="_blank" rel="noopener">Register SPVM release
+                (administrator)</a>. Reload this form after registering a release.</p>
+          </div>
+          <div class="sp-field">
+            <label for="template">Provider configuration</label>
+            <select id="template" required disabled></select>
+          </div>
+          <div class="sp-field">
+            <label for="name">Cluster name</label>
+            <input id="name" required maxlength="40" pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                   placeholder="my-swarm" disabled>
+            <p class="sp-hint">Lower-case letters and digits, separated by single hyphens.</p>
+          </div>
+          <div class="sp-field">
+            <label for="swarm_domain">Swarm DNS name</label>
+            <input id="swarm_domain" type="text" maxlength="253"
+                   placeholder="Suggested from cluster name" disabled>
+          </div>
+          <div class="sp-field">
+            <label for="pki_domain">PKI DNS name</label>
+            <input id="pki_domain" type="text" maxlength="253"
+                   placeholder="ca.&lt;swarm DNS name&gt;" disabled>
+          </div>
+          <div class="sp-field-wide sp-sect">
+            <div class="sp-acts">
+              <button id="suggest-domains" class="sp-btn sp-btn-sm" type="button" disabled>Use suggested
+                names</button>
+            </div>
+            <p class="sp-hint" id="domains"></p>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="sp-fieldset">
+        <legend>Nodes and placement</legend>
+        <div class="sp-fields">
+          <p class="sp-hint" id="nodes-note"></p>
+          <!-- Filled by swarm-create.js: one group per node, carrying its
+               measured flavor, its placement, and the resources that flavor
+               reports. -->
+          <div class="sp-fields" id="nodes"></div>
+          <div class="sp-acts">
+            <button id="add-node" class="sp-btn sp-btn-sm" type="button" disabled>Add node</button>
+          </div>
+          <!-- Capacity feedback for the group: what the host catalog reported,
+               and what a release change did to an explicit host choice. -->
+          <div class="sp-fields" id="placement-feedback"></div>
+        </div>
+      </fieldset>
+
+      <fieldset class="sp-fieldset">
+        <legend>Publication</legend>
+        <div class="sp-fields sp-fields-pair">
+          <div class="sp-field">
+            <label for="publication-mode">Swarm UI publication</label>
+            <select id="publication-mode" disabled>
+              <option value="public" selected>Public UI — publish and verify HTTPS</option>
+              <option value="none">No public UI publication</option>
+            </select>
+            <p class="sp-hint"><a href="/spvm-settings.html#publication-settings">Configure Swarm UI
+              publication (administrator)</a></p>
+          </div>
+          <div class="sp-field-wide sp-fields" id="publication-readiness"></div>
+        </div>
+      </fieldset>
+
+      <fieldset class="sp-fieldset">
+        <legend>Provider configuration files</legend>
+        <div class="sp-fields">
+          <div class="sp-acts">
+            <button id="view-template" class="sp-btn sp-btn-sm" type="button" disabled>View
+              configuration</button>
+            <button id="new-template" class="sp-btn sp-btn-sm" type="button" disabled>Create
+              template from directory</button>
+          </div>
+          <section id="template-editor" class="sp-panel" hidden
+                   aria-labelledby="template-editor-title">
+            <p class="sp-rules-title" id="template-editor-title">New provider template</p>
+            <div class="sp-fields sp-fields-pair">
+              <div class="sp-field">
+                <label for="template-name">Template name</label>
+                <input id="template-name" maxlength="40" placeholder="production" disabled>
+              </div>
+              <div class="sp-field">
+                <label for="provider-directory">Provider-config directory on your computer</label>
+                <input id="provider-directory" type="file" webkitdirectory directory multiple
+                       disabled>
+              </div>
+            </div>
+            <p class="sp-hint">The directory must contain swarm/config.yaml. Files are uploaded
+              over HTTPS and stored privately in Barbican. The template is an independent snapshot;
+              GitHub tokens, PowerDNS API keys and other recognized secrets are masked in
+              previews.</p>
+            <div class="sp-acts">
+              <button id="save-template" class="sp-btn sp-btn-primary sp-btn-sm" type="button"
+                      disabled>Save template</button>
+              <button id="cancel-template" class="sp-btn sp-btn-sm" type="button"
+                      disabled>Cancel</button>
+            </div>
+          </section>
+          <pre id="template-preview" class="sp-pre" tabindex="0" hidden aria-live="polite"></pre>
+        </div>
+      </fieldset>
+
+      <div class="sp-sect">
+        <div class="sp-acts">
+          <button id="submit" class="sp-btn sp-btn-primary" type="submit" disabled>Create
+            cluster</button>
+        </div>
+        <p class="sp-hint" id="submit-note"></p>
+      </div>
+    </form>
+
+    <details class="sp-more sp-policy">
+      <summary>Rules and limits</summary>
+      <!-- Filled by swarm-create.js from COPY.rules. -->
+      <div class="sp-rules" id="rules"></div>
+    </details>
+
+    <section class="sp-band" aria-label="Creation progress">
+      <!-- The request log: one row per observed phase of the creation request,
+           with the request ID to quote. It replaces the grey paragraph that
+           carried progress, errors and instructions in one block. -->
+      <div class="sp-logbox" id="request-log"></div>
+    </section>
+  </main>
+
+  <!-- One live region for every copy button on the page. -->
+  <p id="copy-status" class="sp-sr" role="status" aria-live="polite"></p>
+</div>
+
+<!-- The one confirmation surface of this page. spvm-resource-requests.js fills
+     it and resolves Confirm to true and everything else — Cancel, Escape — to
+     false, which submits nothing. -->
+<dialog id="sp-confirm" class="sp-dialog" aria-labelledby="sp-confirm-title">
+  <div class="sp-dialog-body">
+    <h2 class="sp-dialog-title" id="sp-confirm-title"></h2>
+    <div class="sp-dialog-copy"></div>
+    <div class="sp-dialog-acts">
+      <button type="button" class="sp-btn sp-dialog-cancel">Cancel</button>
+      <button type="button" class="sp-btn sp-btn-primary sp-dialog-accept">Confirm</button>
+    </div>
+  </div>
+</dialog>
+</body>
 </html>
