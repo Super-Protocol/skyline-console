@@ -32,17 +32,14 @@
     }
   },
   "lint-staged": {
-    "*.{css,less}": [
-      "stylelint --fix",
-      "git add"
+    "src/**/*.{css,less}": [
+      "stylelint --fix"
     ],
-    "*.{js,jsx}": [
-      "eslint --fix",
-      "git add"
+    "{src,test}/**/*.{js,jsx}": [
+      "eslint --fix"
     ],
-    "*.{html,css,scss,less,md,json}": [
-      "prettier --write",
-      "git add"
+    "src/**/*.{html,css,scss,less,md,json}": [
+      "prettier --write"
     ]
   },
   "dependencies": {
