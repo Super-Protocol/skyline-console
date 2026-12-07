@@ -1,110 +1,480 @@
+/* SPDX-License-Identifier: Apache-2.0
+ *
+ * GPU devices and profiles — the editor inside a host card, on the shared
+ * console shell.
+ *
+ * The contract is unchanged: the same /spvm-api/v1/host-gpus calls, the same
+ * change bodies ('profile-label', 'configure', 'discover'), the same exact
+ * whole-byte VRAM rule, and the same request ID persisted before the POST and
+ * never replayed. Only the markup and the confirmation surface are new, and a
+ * write now refuses to submit on a document the shell marked stale.
+ */
 'use strict';
 (() => {
-  const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
-  async function api(path,body){
-    const r=await fetch('/spvm-api/v1/host-gpus'+path,{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',redirect:'error',
-      ...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
-    const v=await r.json();if(!r.ok){const e=Error(v.error||'GPU management unavailable');e.notAccepted=v.request_accepted===false;throw e;}return v;
+  const requests = window.SpvmResourceRequests;
+  const { el, fill } = requests;
+
+  const GIB = 2 ** 30;
+
+  /* Every user-facing string of the GPU editor. `plain` is the exact string
+   * this editor passed to window.confirm() before the dialog existed. */
+  const COPY = {
+    heading: 'GPU devices & profiles',
+    undelegated: 'GPU management has not been delegated.',
+    intro:
+      'The GPU profile name is shared across matching cards on all hosts and is shown in '
+      + 'flavors. A profile matches PCI identity, not a minimum VRAM capacity.',
+    noDevices: 'No NVIDIA GPU devices detected.',
+
+    profile: 'GPU profile',
+    fabricProfile: 'GPU fabric profile',
+    fieldProfileName: 'GPU profile name',
+    saveName: 'Save name',
+
+    groupSummary: (group) =>
+      `${group.id}: ${group.members.length} PCI devices · ${group.topology} · experimental. `
+      + `${group.blockers.join(', ') || 'Whole-group allocation only.'}`,
+
+    availabilityLead:
+      'Availability and hardware corrections require an empty host. No VM will be stopped or '
+      + 'restarted.',
+    blocked: (blockers) => `Changes blocked: ${blockers.join(', ')}`,
+    useForOpenStack: 'Use for OpenStack',
+    deviceGpu: 'GPU',
+    devicePci: 'PCI device',
+    vramUnknown: 'VRAM unknown',
+    advanced: 'Advanced hardware settings',
+    advancedLead:
+      'Detected automatically; no selection is required. Correct these values only if detection '
+      + 'is wrong. Unknown characteristics do not block a standalone GPU.',
+    detected: (model, vram, variant, architecture) =>
+      `Detected: ${model} · ${vram} · ${variant} · ${architecture}`,
+    unknownModel: 'Unknown model',
+    unknownVariant: 'variant unknown',
+    unknownArchitecture: 'architecture unknown',
+    fieldModel: 'Model override (blank = detected)',
+    fieldVram: 'VRAM override, GiB (blank = detected)',
+    fieldVariant: 'Variant override',
+    fieldArchitecture: 'Architecture override',
+    useDetected: 'Use detected',
+
+    fabricTitle: 'Experimental NVSwitch fabric',
+    fabricLead:
+      'Whole group only: 8 matching Hopper SXM GPUs + 4 NVSwitch functions. Software does not '
+      + 'change CC/PPCIe mode. Physical fabric acceptance is still required.',
+    fabricEnable: 'Enable experimental NVSwitch allocation on this host',
+    fabricConfirmed: (group) => `I verified ${group} topology and PPCIe mode on the hardware`,
+
+    applyGpu: 'Apply GPU configuration',
+    applyFootnote:
+      'Applying changes may briefly restart Nova control services. Descriptive corrections do '
+      + 'not change the flavor profile.',
+    errorVram: 'VRAM must be positive and express an exact whole byte count.',
+
+    discoveryTitle: 'Hardware discovery',
+    discoveryLead:
+      'Re-query hardware only on an empty host. This does not change CC mode or device binding.',
+    discover: 'Discover hardware again',
+
+    refreshFirst: ' Refresh hosts before another change.',
+    inspectBeforeRetry: ' Inspect the same request before retrying.',
+    noChange: ' No change was accepted.',
+    refreshToInspect: ' Refresh to inspect the same request.',
+    savedRequest: 'Saved GPU request requires review.',
+
+    confirmConfigure: (host) => ({
+      question: `Apply GPU configuration to ${host}?`,
+      lines: [
+        'Nova control services may restart briefly, affecting API access cluster-wide.',
+        'On failure scheduling quarantine requires manual review.',
+      ],
+      confirm: 'Apply configuration',
+      plain:
+        `Apply GPU configuration to ${host}? Nova control services may restart briefly, `
+        + 'affecting API access cluster-wide. On failure scheduling quarantine requires manual '
+        + 'review.',
+    }),
+    confirmDiscover: () => ({
+      question: 'Query idle GPU hardware with gpu-admin-tools?',
+      lines: ['This does not change CC/PPCIe mode.'],
+      confirm: 'Query hardware',
+      plain: 'Query idle GPU hardware with gpu-admin-tools? This does not change CC/PPCIe mode.',
+    }),
+  };
+
+  async function api(path, body) {
+    const response = await fetch(`/spvm-api/v1/host-gpus${path}`, {
+      method: body ? 'POST' : 'GET',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      redirect: 'error',
+      ...(body
+        ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+        : {}),
+    });
+    const value = await response.json();
+    if (!response.ok) {
+      const error = new Error(value.error || 'GPU management unavailable');
+      error.notAccepted = value.request_accepted === false;
+      throw error;
+    }
+    return value;
   }
-  function editor(host,error){
-    const section=el('details');section.className='editor gpu-management';section.append(el('summary','GPU devices & profiles'));
-    const panel=el('div');panel.className='edit-panel';section.append(panel);
-    if(!host){panel.append(el('p',error||'GPU management has not been delegated.'));return section;}
-    panel.append(el('p','The GPU profile name is shared across matching cards on all hosts and is shown in flavors. A profile matches PCI identity, not a minimum VRAM capacity.'));
-    const status=el('p');status.className='request-status';status.setAttribute('role','status');
-    const key='spvm.hostGpu.'+host.host;let busy=Boolean(sessionStorage.getItem(key));const controls=[];
-    const update=()=>{for(const button of controls)button.disabled=busy||button.dataset.discovery==='true'&&host.blockers.length>0;};
-    async function poll(id){
-      try{const v=await api('/'+encodeURIComponent(id));if(!section.isConnected)return;status.textContent=`${v.status}: ${v.message||''}`;
-        if(window.SpvmResourceRequests.missing(v,status,key))return;
-        if(['SUCCEEDED','REFUSED','REVIEW_REQUIRED'].includes(v.status)){sessionStorage.removeItem(key);status.textContent+=' Refresh hosts before another change.';}
-        else setTimeout(()=>{if(section.isConnected)poll(id);},5000);
-      }catch(e){status.textContent=e.message+' Inspect the same request before retrying.';}
+
+  function classed(tag, className, text) {
+    const node = el(tag, text);
+    if (className) node.className = className;
+    return node;
+  }
+
+  /* A button on its own line still belongs in a row of actions: a grid child
+   * stretches, and a stretched button reads as a banner. */
+  function actions(...children) {
+    const row = classed('div', 'sp-acts');
+    row.append(...children);
+    return row;
+  }
+
+  function note(text, tone) {
+    const box = classed('p', `sp-note sp-note-flush${tone ? ` ${tone}` : ''}`);
+    const glyph = classed('span', 'sp-g', '!');
+    glyph.setAttribute('aria-hidden', 'true');
+    box.append(glyph, classed('span', null, text));
+    return box;
+  }
+
+  const vram = (bytes) => (bytes ? `${bytes / GIB} GiB` : COPY.vramUnknown);
+
+  /* A disclosure with a padded body, the shape every nested section of a card
+   * uses. */
+  function disclosure(title) {
+    const details = classed('details', 'sp-more');
+    details.append(el('summary', title));
+    const body = classed('div', 'sp-card-body');
+    details.append(body);
+    return { details, body };
+  }
+
+  /* ──────────────────────────────────────────────────────────────────────
+   * VRAM override — the only arithmetic rule in this file
+   * ──────────────────────────────────────────────────────────────────────
+   * A blank field means "use what was detected". A value must express an
+   * exact whole number of bytes, which is what rejects 1.0000001 GiB.
+   * Throws the same message the editor used to throw.
+   * ────────────────────────────────────────────────────────────────────── */
+  function vramOverride(value) {
+    if (!String(value).trim()) return undefined;
+    const bytes = Number(value) * GIB;
+    if (!Number.isSafeInteger(bytes) || bytes <= 0) throw new Error(COPY.errorVram);
+    return bytes;
+  }
+
+  function editor(host, error) {
+    const { details: section, body: panel } = disclosure(COPY.heading);
+
+    if (!host) {
+      panel.append(note(error || COPY.undelegated));
+      return section;
     }
-    async function submit(change){
-      if(busy)return;const body={request_id:crypto.randomUUID(),host:host.host,generation:host.generation,change};
-      busy=true;sessionStorage.setItem(key,JSON.stringify(body));update();
-      try{const v=await api('',body);await poll(v.request_id);}catch(e){
-        if(e.notAccepted){sessionStorage.removeItem(key);busy=false;update();}
-        status.textContent=e.message+(e.notAccepted?' No change was accepted.':' Refresh to inspect the same request.');
+
+    panel.append(classed('p', 'sp-hint', COPY.intro));
+    const status = classed('p', 'sp-status');
+    status.setAttribute('role', 'status');
+
+    const key = `spvm.hostGpu.${host.host}`;
+    let busy = Boolean(sessionStorage.getItem(key));
+    const controls = [];
+    const update = () => {
+      for (const control of controls) {
+        control.disabled =
+          busy || (control.dataset.discovery === 'true' && host.blockers.length > 0);
+      }
+    };
+
+    async function poll(id) {
+      try {
+        const value = await api(`/${encodeURIComponent(id)}`);
+        if (!section.isConnected) return;
+        status.textContent = `${value.status}: ${value.message || ''}`;
+        if (requests.missing(value, status, key)) return;
+        if (['SUCCEEDED', 'REFUSED', 'REVIEW_REQUIRED'].includes(value.status)) {
+          sessionStorage.removeItem(key);
+          status.textContent += COPY.refreshFirst;
+        } else {
+          setTimeout(() => {
+            if (section.isConnected) poll(id);
+          }, 5000);
+        }
+      } catch (error_) {
+        status.textContent = error_.message + COPY.inspectBeforeRetry;
       }
     }
-    if(!host.inventory.devices.length)panel.append(el('p','No NVIDIA GPU devices detected.'));
-    for(const p of Object.values(host.inventory.profiles)){
-      const row=el('fieldset');row.className='pool-row';row.append(el('legend',p.kind==='fabric'?'GPU fabric profile':'GPU profile'));
-      const label=el('label','GPU profile name'),input=el('input');label.className='field';input.type='text';input.maxLength=128;input.value=p.display_name;label.append(input);row.append(label);
-      const button=el('button','Save name');button.type='button';button.className='button secondary';
-      button.addEventListener('click',()=>submit({kind:'profile-label',profile:p.id,label:input.value.trim()}));controls.push(button);row.append(button);panel.append(row);
-    }
-    for(const g of host.inventory.groups){const text=el('p',`${g.id}: ${g.members.length} PCI devices · ${g.topology} · experimental. ${g.blockers.join(', ')||'Whole-group allocation only.'}`);text.className='host-notice';panel.append(text);}
-    const form=el('form');form.className='gpu-availability';
-    form.append(el('p','Availability and hardware corrections require an empty host. No VM will be stopped or restarted.'));
-    if(host.blockers.length){const note=el('p','Changes blocked: '+host.blockers.join(', '));note.className='host-notice';form.append(note);}
-    const input=(parent,text,type,value,detected)=>{
-      const label=el('label',text),field=el('input');label.className='field';field.type=type;field.value=value??'';
-      if(type==='number'){field.min='0.000000001';field.step='any';}else field.maxLength=128;
-      if(detected!==null&&detected!==undefined)field.placeholder=String(detected);
-      label.append(field);parent.append(label);field.dataset.discovery='true';controls.push(field);return field;
-    };
-    const select=(parent,text,value,entries)=>{
-      const label=el('label',text),field=el('select');label.className='field';
-      for(const [v,name] of entries){const o=el('option',name);o.value=v;field.append(o);}field.value=value||'';
-      label.append(field);parent.append(label);field.dataset.discovery='true';controls.push(field);return field;
-    };
-    const check=(parent,text,value)=>{const label=el('label'),field=el('input');label.className='check-field';field.type='checkbox';field.checked=value;label.append(field,document.createTextNode(text));parent.append(label);field.dataset.discovery='true';controls.push(field);return field;};
-    const cards=host.inventory.devices.map(d=>{
-      const row=el('fieldset');row.className='pool-row';row.append(el('legend',d.effective.model||(d.role==='gpu'?'GPU':'PCI device')));
-      row.append(el('small',`${d.address} · ${d.effective.memory_bytes?d.effective.memory_bytes/2**30+' GiB':'VRAM unknown'}`));
-      const enabled=check(row,'Use for OpenStack',d.enabled),fields={};
-      if(d.blocker){const note=el('p',d.blocker);note.className='host-notice';row.append(note);}
-      if(d.role==='gpu'){
-        const advanced=el('details');advanced.className='gpu-corrections';advanced.append(el('summary','Advanced hardware settings'));
-        advanced.append(el('p','Detected automatically; no selection is required. Correct these values only if detection is wrong. Unknown characteristics do not block a standalone GPU.'));
-        advanced.append(el('small',`Detected: ${d.detected.model||'Unknown model'} · ${d.detected.memory_bytes?d.detected.memory_bytes/2**30+' GiB':'VRAM unknown'} · ${d.detected.variant||'variant unknown'} · ${d.detected.architecture||'architecture unknown'}`));
-        const grid=el('div');grid.className='input-grid';advanced.append(grid);row.append(advanced);
-        fields.model=input(grid,'Model override (blank = detected)','text',d.overrides.model,d.detected.model);
-        fields.memory=input(grid,'VRAM override, GiB (blank = detected)','number',d.overrides.memory_bytes===undefined?'':d.overrides.memory_bytes/2**30,d.detected.memory_bytes?d.detected.memory_bytes/2**30:null);
-        fields.variant=select(grid,'Variant override',d.overrides.variant,[['','Use detected'],['pcie','PCIe'],['sxm','SXM']]);
-        fields.architecture=select(grid,'Architecture override',d.overrides.architecture,[['','Use detected'],['hopper','Hopper'],['blackwell','Blackwell']]);
+
+    async function submit(change) {
+      if (busy || sessionStorage.getItem(key)) return;
+      if (!requests.writable(status)) return;
+      const body = {
+        request_id: crypto.randomUUID(),
+        host: host.host,
+        generation: host.generation,
+        change,
+      };
+      busy = true;
+      sessionStorage.setItem(key, JSON.stringify(body));
+      update();
+      try {
+        const value = await api('', body);
+        await poll(value.request_id);
+      } catch (error_) {
+        if (error_.notAccepted) {
+          sessionStorage.removeItem(key);
+          busy = false;
+          update();
+        }
+        status.textContent =
+          error_.message + (error_.notAccepted ? COPY.noChange : COPY.refreshToInspect);
       }
-      form.append(row);return {device:d,enabled,fields};
-    });
-    let experimental=null;const groups=[];
-    if(host.inventory.groups.length){
-      const group=el('details');group.className='gpu-corrections';group.append(el('summary','Experimental NVSwitch fabric'));
-      group.append(el('p','Whole group only: 8 matching Hopper SXM GPUs + 4 NVSwitch functions. Software does not change CC/PPCIe mode. Physical fabric acceptance is still required.'));
-      experimental=check(group,'Enable experimental NVSwitch allocation on this host',host.inventory.experimental_nvswitch);
-      for(const g of host.inventory.groups){const confirmed=check(group,`I verified ${g.id} topology and PPCIe mode on the hardware`,g.confirmed&&g.mode==='ppcie');groups.push({id:g.id,confirmed});}
-      form.append(group);
     }
-    const apply=el('button','Apply GPU configuration');apply.type='submit';apply.className='button secondary';apply.dataset.discovery='true';controls.push(apply);form.append(apply);
-    form.append(el('small','Applying changes may briefly restart Nova control services. Descriptive corrections do not change the flavor profile.'));
-    form.addEventListener('submit',event=>{
-      event.preventDefault();if(busy||host.blockers.length)return;
-      try{
-        const settings={devices:cards.map(({device,enabled,fields})=>{
-          const overrides={...device.overrides};
-          if(device.role==='gpu'){
-            for(const name of ['model','variant','architecture']){const v=fields[name].value.trim();if(v)overrides[name]=v;else delete overrides[name];}
-            if(fields.memory.value.trim()){
-              const bytes=Number(fields.memory.value)*2**30;
-              if(!Number.isSafeInteger(bytes)||bytes<=0)throw Error('VRAM must be positive and express an exact whole byte count.');
-              overrides.memory_bytes=bytes;
-            }else delete overrides.memory_bytes;
-          }
-          return {address:device.address,enabled:enabled.checked,overrides};
-        }),groups:groups.map(g=>({id:g.id,confirmed:g.confirmed.checked,mode:g.confirmed.checked?'ppcie':'unknown'})),experimental_nvswitch:experimental?experimental.checked:false};
-        if(!confirm(`Apply GPU configuration to ${host.host}? Nova control services may restart briefly, affecting API access cluster-wide. On failure scheduling quarantine requires manual review.`))return;
-        submit({kind:'configure',settings});
-      }catch(e){status.textContent=e.message;}
+
+    if (!host.inventory.devices.length) panel.append(classed('p', 'sp-hint', COPY.noDevices));
+
+    /* Profile names. One row per profile, each saved on its own. */
+    for (const profile of Object.values(host.inventory.profiles)) {
+      const row = classed('fieldset', 'sp-group sp-panel');
+      row.append(
+        classed('legend', null, profile.kind === 'fabric' ? COPY.fabricProfile : COPY.profile)
+      );
+      const name = requests.field({ label: COPY.fieldProfileName, parent: row }).control;
+      name.maxLength = 128;
+      name.value = profile.display_name;
+      const save = classed('button', 'sp-btn sp-btn-sm', COPY.saveName);
+      save.type = 'button';
+      save.addEventListener('click', () =>
+        submit({ kind: 'profile-label', profile: profile.id, label: name.value.trim() })
+      );
+      controls.push(save);
+      row.append(actions(save));
+      panel.append(row);
+    }
+
+    for (const group of host.inventory.groups) {
+      panel.append(note(COPY.groupSummary(group)));
+    }
+
+    /* Availability and hardware corrections. */
+    const form = el('form');
+    const fields = classed('div', 'sp-fields');
+    form.append(fields);
+    fields.append(classed('p', 'sp-hint', COPY.availabilityLead));
+    if (host.blockers.length) fields.append(note(COPY.blocked(host.blockers), 'sp-note-bad'));
+
+    const numberControl = (parent, label, value, detected) => {
+      const { control } = requests.field({ label, parent, type: 'number' });
+      control.min = '0.000000001';
+      control.step = 'any';
+      control.value = value ?? '';
+      if (detected !== null && detected !== undefined) control.placeholder = String(detected);
+      control.dataset.discovery = 'true';
+      controls.push(control);
+      return control;
+    };
+    const textControl = (parent, label, value, detected) => {
+      const { control } = requests.field({ label, parent });
+      control.maxLength = 128;
+      control.value = value ?? '';
+      if (detected !== null && detected !== undefined) control.placeholder = String(detected);
+      control.dataset.discovery = 'true';
+      controls.push(control);
+      return control;
+    };
+    const selectControl = (parent, label, value, entries) => {
+      const { control } = requests.field({ label, parent, control: 'select' });
+      for (const [option, caption] of entries) {
+        const node = el('option', caption);
+        node.value = option;
+        control.append(node);
+      }
+      control.value = value || '';
+      control.dataset.discovery = 'true';
+      controls.push(control);
+      return control;
+    };
+    const checkControl = (parent, label, checked) => {
+      const { control } = requests.check({ label, checked, parent });
+      control.dataset.discovery = 'true';
+      controls.push(control);
+      return control;
+    };
+
+    const cards = host.inventory.devices.map((device) => {
+      const row = classed('fieldset', 'sp-group sp-panel');
+      row.append(
+        classed(
+          'legend',
+          null,
+          device.effective.model || (device.role === 'gpu' ? COPY.deviceGpu : COPY.devicePci)
+        )
+      );
+      row.append(
+        classed('p', 'sp-hint', `${device.address} · ${vram(device.effective.memory_bytes)}`)
+      );
+      const enabled = checkControl(row, COPY.useForOpenStack, device.enabled);
+      const overrideControls = {};
+      if (device.blocker) row.append(note(device.blocker));
+      if (device.role === 'gpu') {
+        const { details: advanced, body } = disclosure(COPY.advanced);
+        body.append(classed('p', 'sp-hint', COPY.advancedLead));
+        body.append(
+          classed(
+            'p',
+            'sp-hint',
+            COPY.detected(
+              device.detected.model || COPY.unknownModel,
+              vram(device.detected.memory_bytes),
+              device.detected.variant || COPY.unknownVariant,
+              device.detected.architecture || COPY.unknownArchitecture
+            )
+          )
+        );
+        const grid = classed('div', 'sp-fields sp-fields-2');
+        body.append(grid);
+        row.append(advanced);
+        overrideControls.model = textControl(
+          grid,
+          COPY.fieldModel,
+          device.overrides.model,
+          device.detected.model
+        );
+        overrideControls.memory = numberControl(
+          grid,
+          COPY.fieldVram,
+          device.overrides.memory_bytes === undefined ? '' : device.overrides.memory_bytes / GIB,
+          device.detected.memory_bytes ? device.detected.memory_bytes / GIB : null
+        );
+        overrideControls.variant = selectControl(grid, COPY.fieldVariant, device.overrides.variant, [
+          ['', COPY.useDetected],
+          ['pcie', 'PCIe'],
+          ['sxm', 'SXM'],
+        ]);
+        overrideControls.architecture = selectControl(
+          grid,
+          COPY.fieldArchitecture,
+          device.overrides.architecture,
+          [
+            ['', COPY.useDetected],
+            ['hopper', 'Hopper'],
+            ['blackwell', 'Blackwell'],
+          ]
+        );
+      }
+      fields.append(row);
+      return { device, enabled, controls: overrideControls };
     });
-    if(host.inventory.devices.length)panel.append(form);
-    const discover=el('button','Discover hardware again');discover.type='button';discover.className='button secondary';discover.dataset.discovery='true';controls.push(discover);
-    discover.addEventListener('click',()=>{if(confirm('Query idle GPU hardware with gpu-admin-tools? This does not change CC/PPCIe mode.'))submit({kind:'discover'});});
-    const discovery=el('details');discovery.className='gpu-corrections';discovery.append(el('summary','Hardware discovery'),el('p','Re-query hardware only on an empty host. This does not change CC mode or device binding.'),discover);
-    panel.append(discovery,status);update();
-    const saved=sessionStorage.getItem(key);if(saved){section.open=true;try{poll(JSON.parse(saved).request_id);}catch(_){status.textContent='Saved GPU request requires review.';}}
+
+    let experimental = null;
+    const groups = [];
+    if (host.inventory.groups.length) {
+      const { details: fabric, body } = disclosure(COPY.fabricTitle);
+      body.append(classed('p', 'sp-hint', COPY.fabricLead));
+      experimental = checkControl(
+        body,
+        COPY.fabricEnable,
+        host.inventory.experimental_nvswitch
+      );
+      for (const group of host.inventory.groups) {
+        groups.push({
+          id: group.id,
+          confirmed: checkControl(
+            body,
+            COPY.fabricConfirmed(group.id),
+            group.confirmed && group.mode === 'ppcie'
+          ),
+        });
+      }
+      fields.append(fabric);
+    }
+
+    const apply = classed('button', 'sp-btn sp-btn-primary', COPY.applyGpu);
+    apply.type = 'submit';
+    apply.dataset.discovery = 'true';
+    controls.push(apply);
+    fields.append(actions(apply));
+    fields.append(classed('p', 'sp-hint', COPY.applyFootnote));
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (busy || host.blockers.length) return;
+      try {
+        const settings = {
+          devices: cards.map(({ device, enabled, controls: overrideControls }) => {
+            const overrides = { ...device.overrides };
+            if (device.role === 'gpu') {
+              for (const name of ['model', 'variant', 'architecture']) {
+                const value = overrideControls[name].value.trim();
+                if (value) overrides[name] = value;
+                else delete overrides[name];
+              }
+              const bytes = vramOverride(overrideControls.memory.value);
+              if (bytes === undefined) delete overrides.memory_bytes;
+              else overrides.memory_bytes = bytes;
+            }
+            return { address: device.address, enabled: enabled.checked, overrides };
+          }),
+          groups: groups.map((group) => ({
+            id: group.id,
+            confirmed: group.confirmed.checked,
+            mode: group.confirmed.checked ? 'ppcie' : 'unknown',
+          })),
+          experimental_nvswitch: experimental ? experimental.checked : false,
+        };
+        if (!requests.writable(status)) return;
+        if (!(await requests.ask(COPY.confirmConfigure(host.host)))) return;
+        if (!requests.live(section)) return;
+        if (busy || host.blockers.length) return;
+        submit({ kind: 'configure', settings });
+      } catch (error_) {
+        fill(status, []);
+        status.className = 'sp-status';
+        status.textContent = error_.message;
+      }
+    });
+
+    if (host.inventory.devices.length) panel.append(form);
+
+    const discover = classed('button', 'sp-btn sp-btn-sm', COPY.discover);
+    discover.type = 'button';
+    discover.dataset.discovery = 'true';
+    controls.push(discover);
+    discover.addEventListener('click', async () => {
+      if (!requests.writable(status)) return;
+      if (!(await requests.ask(COPY.confirmDiscover()))) return;
+      if (!requests.live(section)) return;
+      submit({ kind: 'discover' });
+    });
+    const { details: discovery, body: discoveryBody } = disclosure(COPY.discoveryTitle);
+    discoveryBody.append(classed('p', 'sp-hint', COPY.discoveryLead), actions(discover));
+    panel.append(discovery, status);
+    update();
+
+    const saved = sessionStorage.getItem(key);
+    if (saved) {
+      section.open = true;
+      try {
+        poll(JSON.parse(saved).request_id);
+      } catch (_) {
+        status.textContent = COPY.savedRequest;
+      }
+    }
     return section;
   }
-  window.SpvmGpus={editor,async catalog(){return (await api('')).hosts;}};
+
+  window.SpvmGpus = {
+    COPY,
+    editor,
+    vram,
+    vramOverride,
+    async catalog() {
+      return (await api('')).hosts;
+    },
+  };
 })();

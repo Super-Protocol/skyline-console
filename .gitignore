@@ -36,4 +36,6 @@ env/
 venv/
 ENV/
 build/
+# Tracked Super Protocol release sources, not a build output.
+!/SuperProtocol/build/
 .tox

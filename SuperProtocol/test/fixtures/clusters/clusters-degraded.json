@@ -1,0 +1,317 @@
+{
+  "clusters": [
+    {
+      "host_health_warning": null,
+      "history_warning": null,
+      "recovery_policy": "MANUAL",
+      "metadata_warning": false,
+      "url": null,
+      "publication": {
+        "status": "RUNNING",
+        "phase": "WAITING_GATEWAY",
+        "publication": "PUBLISHING"
+      },
+      "can_publish": false,
+      "publication_existing": false,
+      "discovery": {
+        "status": "WAITING_KNOT",
+        "last_success_at": null,
+        "gateway_count": 0,
+        "reason": "KNOT_ANSWERS_DIVERGE"
+      },
+      "can_add_node": true,
+      "diagnostics": {
+        "recovery_policy": "MANUAL",
+        "contacts": [
+          {
+            "instance_uuid": "00000000-0000-4000-8000-000000000000",
+            "node_name": "fixture-node-seed",
+            "role": "seed",
+            "ip": "10.0.0.11"
+          },
+          {
+            "instance_uuid": "00000000-0000-4000-8000-000000000000",
+            "node_name": "fixture-node-join-1",
+            "role": "join",
+            "ip": "10.0.0.12"
+          }
+        ],
+        "blockers": [],
+        "vm_ready_nodes": 2,
+        "public_ui": {
+          "state": "WAITING_GATEWAY",
+          "live_checked": false,
+          "note": "Last publication observation."
+        },
+        "addition_precheck": "PASSED",
+        "admission_note": "Read-only precheck, not a reservation. Resources and identity are checked again on Add node."
+      },
+      "can_delete": true,
+      "deletion": null,
+      "deletion_unavailable_reason": null,
+      "id": "4f1c9a2e-7b55-4d31-98ac-0e2d6b7f1a44",
+      "name": "fixture-cluster-degraded",
+      "status": "DEGRADED",
+      "expected": 3,
+      "ready_nodes": 2,
+      "minimum_ready_nodes": 3,
+      "not_ready_nodes": 1,
+      "instance_count": 3,
+      "nodes": [
+        {
+          "id": "00000000-0000-4000-8000-000000000000",
+          "name": "fixture-node-seed",
+          "status": "ACTIVE",
+          "role": "seed",
+          "signature": {
+            "trust": "confidential",
+            "measurement": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "measurement_type": "TDX_MRTD",
+            "signature_status": "PRESENT",
+            "measurement_api": "http://10.0.0.11:9180/api/v1/getMeasure"
+          },
+          "readiness": "READY",
+          "compute_host": "fixture-host-a",
+          "host_status": "UP",
+          "issue": null
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000000",
+          "name": "fixture-node-join-1",
+          "status": "ACTIVE",
+          "role": "join",
+          "signature": {
+            "trust": "untrusted-debug",
+            "measurement": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "measurement_type": "DEBUG_SHA256",
+            "signature_status": "NOT_REQUIRED_DEBUG",
+            "measurement_api": null
+          },
+          "readiness": "READY",
+          "compute_host": "fixture-host-b",
+          "host_status": "UP",
+          "issue": null
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000000",
+          "name": "fixture-node-join-2",
+          "status": "ERROR",
+          "role": "join",
+          "signature": null,
+          "readiness": null,
+          "compute_host": "fixture-host-c",
+          "host_status": "DOWN",
+          "issue": "No Nova instance exists for this historical node. No automatic replacement."
+        }
+      ]
+    },
+    {
+      "host_health_warning": null,
+      "history_warning": null,
+      "recovery_policy": "MANUAL",
+      "metadata_warning": false,
+      "url": "https://fixture-cluster-active.swarm.example.invalid/",
+      "publication": {
+        "status": "SUCCEEDED",
+        "phase": "UI_READY",
+        "publication": "UI_READY",
+        "url": "https://fixture-cluster-active.swarm.example.invalid/"
+      },
+      "can_publish": false,
+      "publication_existing": false,
+      "discovery": {
+        "status": "READY",
+        "last_success_at": 1764000000,
+        "gateway_count": 3,
+        "reason": null
+      },
+      "can_add_node": true,
+      "diagnostics": {
+        "recovery_policy": "MANUAL",
+        "contacts": [
+          {
+            "instance_uuid": "00000000-0000-4000-8000-000000000000",
+            "node_name": "fixture-node-seed",
+            "role": "seed",
+            "ip": "10.0.0.21"
+          }
+        ],
+        "blockers": [],
+        "vm_ready_nodes": 4,
+        "public_ui": {
+          "state": "UI_READY",
+          "live_checked": false,
+          "note": "Last publication observation."
+        },
+        "addition_precheck": "PASSED",
+        "admission_note": "Read-only precheck, not a reservation. Resources and identity are checked again on Add node."
+      },
+      "can_delete": true,
+      "deletion": null,
+      "deletion_unavailable_reason": null,
+      "id": "b7c1d08f-3a64-42f8-9c17-5e9a0b4d2c10",
+      "name": "fixture-cluster-active",
+      "status": "ACTIVE",
+      "expected": 4,
+      "ready_nodes": 4,
+      "minimum_ready_nodes": 3,
+      "not_ready_nodes": 0,
+      "instance_count": 4,
+      "nodes": [
+        {
+          "id": "00000000-0000-4000-8000-000000000000",
+          "name": "fixture-node-seed",
+          "status": "ACTIVE",
+          "role": "seed",
+          "signature": {
+            "trust": "confidential",
+            "measurement": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "measurement_type": "TDX_MRTD",
+            "signature_status": "PRESENT",
+            "measurement_api": "http://10.0.0.11:9180/api/v1/getMeasure"
+          },
+          "readiness": "READY",
+          "compute_host": "fixture-host-a",
+          "host_status": "UP",
+          "issue": null
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000000",
+          "name": "fixture-node-join-1",
+          "status": "ACTIVE",
+          "role": "join",
+          "signature": {
+            "trust": "confidential",
+            "measurement": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "measurement_type": "TDX_MRTD",
+            "signature_status": "PRESENT",
+            "measurement_api": "http://10.0.0.11:9180/api/v1/getMeasure"
+          },
+          "readiness": "READY",
+          "compute_host": "fixture-host-a",
+          "host_status": "UP",
+          "issue": null
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000000",
+          "name": "fixture-node-join-2",
+          "status": "ACTIVE",
+          "role": "join",
+          "signature": {
+            "trust": "confidential",
+            "measurement": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "measurement_type": "TDX_MRTD",
+            "signature_status": "PRESENT",
+            "measurement_api": "http://10.0.0.11:9180/api/v1/getMeasure"
+          },
+          "readiness": "READY",
+          "compute_host": "fixture-host-b",
+          "host_status": "UP",
+          "issue": null
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000000",
+          "name": "fixture-node-join-3",
+          "status": "ACTIVE",
+          "role": "join",
+          "signature": {
+            "trust": "confidential",
+            "measurement": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "measurement_type": "TDX_MRTD",
+            "signature_status": "PRESENT",
+            "measurement_api": "http://10.0.0.11:9180/api/v1/getMeasure"
+          },
+          "readiness": "READY",
+          "compute_host": "fixture-host-c",
+          "host_status": "UP",
+          "issue": null
+        }
+      ]
+    },
+    {
+      "host_health_warning": null,
+      "history_warning": null,
+      "recovery_policy": "MANUAL",
+      "metadata_warning": false,
+      "url": null,
+      "publication": {
+        "status": "NOT_REQUESTED",
+        "phase": "NOT_REQUESTED"
+      },
+      "can_publish": true,
+      "publication_existing": false,
+      "discovery": null,
+      "can_add_node": false,
+      "diagnostics": {
+        "recovery_policy": "MANUAL",
+        "contacts": [],
+        "blockers": [
+          {
+            "code": "SEED_NOT_READY",
+            "message": "The first node has not reported readiness yet."
+          }
+        ],
+        "vm_ready_nodes": 1,
+        "public_ui": {
+          "state": "NOT_CHECKED",
+          "live_checked": false,
+          "note": "Last publication observation."
+        },
+        "addition_precheck": "BLOCKED",
+        "admission_note": "Read-only precheck, not a reservation. Resources and identity are checked again on Add node."
+      },
+      "can_delete": false,
+      "deletion": null,
+      "deletion_unavailable_reason": "Wait for cluster creation to finish before deleting it.",
+      "id": "9ad5e711-c0f2-4b8e-86d3-7c41f0b9e255",
+      "name": "fixture-cluster-provisioning",
+      "status": "BUILD",
+      "expected": 3,
+      "ready_nodes": 1,
+      "minimum_ready_nodes": 3,
+      "not_ready_nodes": 2,
+      "instance_count": 3,
+      "nodes": [
+        {
+          "id": "00000000-0000-4000-8000-000000000000",
+          "name": "fixture-node-seed",
+          "status": "ACTIVE",
+          "role": "seed",
+          "signature": {
+            "trust": "confidential",
+            "measurement": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "measurement_type": "TDX_MRTD",
+            "signature_status": "PRESENT",
+            "measurement_api": "http://10.0.0.11:9180/api/v1/getMeasure"
+          },
+          "readiness": "READY",
+          "compute_host": "fixture-host-a",
+          "host_status": "UP",
+          "issue": null
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000000",
+          "name": "fixture-node-join-1",
+          "status": "BUILD",
+          "role": "join",
+          "signature": null,
+          "readiness": null,
+          "compute_host": "fixture-host-b",
+          "host_status": "UP",
+          "issue": null
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000000",
+          "name": "fixture-node-join-2",
+          "status": "BUILD",
+          "role": "join",
+          "signature": null,
+          "readiness": null,
+          "compute_host": null,
+          "host_status": "UNKNOWN",
+          "issue": null
+        }
+      ]
+    }
+  ]
+}
