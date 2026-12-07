@@ -37,7 +37,7 @@
    * the page's <meta name="sp-page"> together whenever a page's markup
    * changes in a way its own script depends on. */
   const PAGES = [
-    { section: 'clusters', path: '/swarm-clusters.html', label: 'Clusters', version: 1 },
+    { section: 'clusters', path: '/swarm-clusters.html', label: 'Clusters', version: 2 },
     { section: 'create', path: '/swarm-create.html', label: 'Create cluster', version: 1 },
     { section: 'nodes', path: '/swarm-nodes.html', label: 'Add node', version: 1 },
     { section: 'releases', path: '/swarm-releases.html', label: 'Releases', version: 1 },
@@ -169,11 +169,17 @@
    *   'absent'    the page carries no sp-page meta — nothing to guard
    *   'current'   HTML and script agree
    *   'reloading' one redirect issued, with a ?r=<n> cache key
-   *   'stale'     the redirect already happened, or the page key is unknown;
-   *               the caller shows the banner and never redirects again
+   *   'stale'     this build's own redirect already happened, or the page key
+   *               is unknown; the caller shows the banner and never
+   *               redirects again
    *
    * The ?r value is the expected version, which is what makes the second
-   * request a different cache key from the first. */
+   * request a different cache key from the first. That is also why only
+   * ?r=<expected> ends the retry: a URL carrying some *other* ?r — an older
+   * release's cache key kept in a bookmark, a link in a chat, a pinned tab —
+   * has never been fetched with this build's key, so it is still owed its one
+   * redirect. Treating any ?r as "already tried" would strand exactly those
+   * URLs on stale HTML forever, which is the case this guard exists for. */
   function checkPageVersion(options) {
     const settings = options || {};
     const doc = settings.document;
@@ -187,7 +193,8 @@
     } catch (_) {
       return 'stale';
     }
-    if (expected === null || url.searchParams.has(RELOAD_PARAM)) return 'stale';
+    if (expected === null) return 'stale';
+    if (url.searchParams.get(RELOAD_PARAM) === String(expected)) return 'stale';
     url.searchParams.set(RELOAD_PARAM, String(expected));
     settings.navigate(url.toString());
     return 'reloading';
@@ -224,6 +231,35 @@
     return brand;
   }
 
+  /* Below 760px the nav is a horizontal scroller (sp-console.css). Whether
+   * its trailing edge should carry the fade is a fact about one box, so it is
+   * a pure function over that box's three numbers and can be tested without
+   * a layout engine. True means there is still content past the trailing
+   * edge; the 1px tolerance absorbs fractional layout widths, which would
+   * otherwise leave the cue on forever at the end of the scroll. */
+  function navOverflow(box) {
+    if (!box) return false;
+    const width = Number(box.scrollWidth);
+    const visible = Number(box.clientWidth);
+    const offset = Number(box.scrollLeft) || 0;
+    if (!Number.isFinite(width) || !Number.isFinite(visible)) return false;
+    return width - offset - visible > 1;
+  }
+
+  /* Reflect navOverflow() onto the element the stylesheet reads, and keep it
+   * true as the operator scrolls or resizes. */
+  function trackNavOverflow(nav) {
+    if (!nav || !nav.addEventListener) return nav;
+    const sync = () => {
+      nav.dataset.overflow = String(navOverflow(nav));
+    };
+    sync();
+    nav.addEventListener('scroll', sync, { passive: true });
+    const win = nav.ownerDocument && nav.ownerDocument.defaultView;
+    if (win && win.addEventListener) win.addEventListener('resize', sync, { passive: true });
+    return nav;
+  }
+
   function renderNav(doc, section) {
     const nav = element(doc, 'nav', 'sp-nav');
     nav.setAttribute('aria-label', COPY.navLabel);
@@ -233,7 +269,7 @@
       if (item.current) link.setAttribute('aria-current', 'page');
       nav.append(link);
     });
-    return nav;
+    return trackNavOverflow(nav);
   }
 
   function renderScope(doc) {
@@ -339,6 +375,7 @@
     RELOAD_PARAM,
     pageKey,
     navigation,
+    navOverflow,
     projectState,
     loadProject,
     declaredPage,

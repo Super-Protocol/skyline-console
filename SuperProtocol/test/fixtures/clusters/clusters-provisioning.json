@@ -1,0 +1,89 @@
+{
+  "clusters": [
+    {
+      "host_health_warning": null,
+      "history_warning": null,
+      "recovery_policy": "MANUAL",
+      "metadata_warning": false,
+      "url": null,
+      "publication": {
+        "status": "NOT_REQUESTED",
+        "phase": "NOT_REQUESTED"
+      },
+      "can_publish": true,
+      "publication_existing": false,
+      "discovery": null,
+      "can_add_node": false,
+      "diagnostics": {
+        "recovery_policy": "MANUAL",
+        "contacts": [],
+        "blockers": [
+          {
+            "code": "SEED_NOT_READY",
+            "message": "The first node has not reported readiness yet."
+          }
+        ],
+        "vm_ready_nodes": 1,
+        "public_ui": {
+          "state": "NOT_CHECKED",
+          "live_checked": false,
+          "note": "Last publication observation."
+        },
+        "addition_precheck": "BLOCKED",
+        "admission_note": "Read-only precheck, not a reservation. Resources and identity are checked again on Add node."
+      },
+      "can_delete": false,
+      "deletion": null,
+      "deletion_unavailable_reason": "Wait for cluster creation to finish before deleting it.",
+      "id": "9ad5e711-c0f2-4b8e-86d3-7c41f0b9e255",
+      "name": "fixture-cluster-provisioning",
+      "status": "BUILD",
+      "expected": 3,
+      "ready_nodes": 1,
+      "minimum_ready_nodes": 3,
+      "not_ready_nodes": 2,
+      "instance_count": 3,
+      "nodes": [
+        {
+          "id": "00000000-0000-4000-8000-000000000000",
+          "name": "fixture-node-seed",
+          "status": "ACTIVE",
+          "role": "seed",
+          "signature": {
+            "trust": "confidential",
+            "measurement": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "measurement_type": "TDX_MRTD",
+            "signature_status": "PRESENT",
+            "measurement_api": "http://10.0.0.11:9180/api/v1/getMeasure"
+          },
+          "readiness": "READY",
+          "compute_host": "fixture-host-a",
+          "host_status": "UP",
+          "issue": null
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000000",
+          "name": "fixture-node-join-1",
+          "status": "BUILD",
+          "role": "join",
+          "signature": null,
+          "readiness": null,
+          "compute_host": "fixture-host-b",
+          "host_status": "UP",
+          "issue": null
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000000",
+          "name": "fixture-node-join-2",
+          "status": "BUILD",
+          "role": "join",
+          "signature": null,
+          "readiness": null,
+          "compute_host": null,
+          "host_status": "UNKNOWN",
+          "issue": null
+        }
+      ]
+    }
+  ]
+}
