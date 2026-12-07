@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: Apache-2.0
+ *
+ * Chrome for the design-check gallery only. It is a test fixture: it is never
+ * copied into SuperProtocol/assets/ and never reaches the console image. It
+ * adds nothing but the spacing and the labels around the specimens, and it
+ * uses the same tokens as sp-console.css — no literal of its own.
+ */
+
+.g-section {
+  margin: 0 0 var(--sp-space-7);
+}
+
+.g-label {
+  margin: 0 0 var(--sp-space-2);
+  color: var(--sp-ink);
+  font: var(--sp-weight-semibold) var(--sp-text-lg) / var(--sp-leading-snug) var(--sp-font-sans);
+  letter-spacing: var(--sp-tracking-snug);
+}
+
+.g-what {
+  margin: 0 0 var(--sp-space-4);
+  max-width: var(--sp-measure);
+  color: var(--sp-ink-2);
+  font-size: var(--sp-text-sm);
+}
+
+.g-row {
+  display: flex;
+  gap: var(--sp-space-3);
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: var(--sp-space-4);
+}
+
+.g-stack {
+  display: grid;
+  gap: var(--sp-space-3);
+  margin-bottom: var(--sp-space-4);
+}
+
+.g-frame {
+  padding: var(--sp-space-4);
+  background: var(--sp-surface-1);
+  border: var(--sp-border) solid var(--sp-line);
+  border-radius: var(--sp-radius-xl);
+}

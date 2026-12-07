@@ -1,0 +1,1492 @@
+/* SPDX-License-Identifier: Apache-2.0
+ *
+ * Super Protocol console — token layer and shared components.
+ *
+ * This file is the single stylesheet for the standalone SPVM pages. It
+ * replaces the two divergent ad-hoc sheets (swarm-nodes.css and
+ * spvm-host-budgets.css) for every page that has been migrated.
+ *
+ * Rules this file keeps, on purpose:
+ *   1. Every literal — colour, spacing, radius, type, size, motion — is
+ *      declared once in the :root token block below. Nothing past that
+ *      block contains a raw value that belongs to a scale.
+ *   2. No @import. The build rewrites src/href inside HTML only
+ *      (SuperProtocol/build/assemble-static.js), so an @import would never
+ *      be cache-busted. Pages link this file directly.
+ *   3. Dark only, by decision (SUP-1032). color-scheme is declared as dark
+ *      and there is no prefers-color-scheme block and no half-filled light
+ *      values: a light theme is a follow-up that adds a complete second
+ *      value set plus its own contrast pass.
+ *   4. Fonts are served from this origin (sp-font-*.woff2), referenced
+ *      relative to this file so the sheet also works when a review copy is
+ *      published under a directory. The console never calls a third-party
+ *      font service.
+ *
+ * Component classes are prefixed sp- so this sheet can never collide with
+ * the stock Skyline/antd CSS or with the legacy sheets that unmigrated
+ * pages still load.
+ */
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('sp-font-inter.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono Variable';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('sp-font-mono.woff2') format('woff2');
+}
+
+/* ==========================================================================
+   Tokens — the only place in this file that holds a literal value
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* colour · surfaces */
+  --sp-bg: #0a0d14;
+  --sp-surface-1: #11151e;
+  --sp-surface-2: #161b26;
+  --sp-surface-3: #1d2432;
+  --sp-surface-4: #202735;
+  --sp-surface-track: #242c3b;
+
+  /* colour · lines */
+  --sp-line: #222a39;
+  --sp-line-soft: #1a2130;
+  --sp-line-strong: #2c3648;
+  --sp-hairline: rgba(255, 255, 255, 0.08);
+
+  /* colour · ink */
+  --sp-ink: #e9eef7;
+  --sp-ink-2: #99a6ba;
+  --sp-ink-3: #8794ab;
+
+  /* colour · accent */
+  --sp-accent: #5a90ff;
+  --sp-accent-hover: #6f9fff;
+  --sp-accent-on: #0a0d14;
+  --sp-accent-ink: #8fb3ff;
+  --sp-accent-soft: rgba(90, 144, 255, 0.14);
+  --sp-accent-line: rgba(90, 144, 255, 0.3);
+  --sp-accent-glow: rgba(90, 144, 255, 0.17);
+
+  /* colour · confidential-hardware marker */
+  --sp-cc: #21d0d8;
+  --sp-cc-soft: rgba(33, 208, 216, 0.13);
+  --sp-cc-line: rgba(33, 208, 216, 0.26);
+
+  /* colour · status */
+  --sp-ok: #3ddc97;
+  --sp-ok-soft: rgba(61, 220, 151, 0.13);
+  --sp-ok-line: rgba(61, 220, 151, 0.25);
+  --sp-warn: #f5b544;
+  --sp-warn-soft: rgba(245, 181, 68, 0.13);
+  --sp-warn-line: rgba(245, 181, 68, 0.3);
+  --sp-warn-ink: #f0d6a4;
+  --sp-danger: #fb7a7a;
+  --sp-danger-soft: rgba(251, 122, 122, 0.12);
+  --sp-danger-line: rgba(251, 122, 122, 0.35);
+  --sp-destroy: #c23b3b;
+  --sp-destroy-hover: #d44444;
+  --sp-destroy-on: #ffffff;
+
+  /* colour · overlay */
+  --sp-backdrop: rgba(6, 8, 13, 0.7);
+  --sp-shadow-overlay: 0 30px 80px rgba(0, 0, 0, 0.6);
+
+  /* spacing · 4/8 scale */
+  --sp-space-1: 4px;
+  --sp-space-2: 8px;
+  --sp-space-3: 12px;
+  --sp-space-4: 16px;
+  --sp-space-5: 24px;
+  --sp-space-6: 32px;
+  --sp-space-7: 48px;
+
+  /* radii */
+  --sp-radius-xs: 4px;
+  --sp-radius-sm: 6px;
+  --sp-radius-md: 8px;
+  --sp-radius-lg: 10px;
+  --sp-radius-xl: 14px;
+  --sp-radius-pill: 999px;
+
+  /* type · families */
+  --sp-font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --sp-font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* type · size scale */
+  --sp-text-eyebrow: 11px;
+  --sp-text-2xs: 12px;
+  --sp-text-xs: 13px;
+  --sp-text-sm: 14px;
+  --sp-text-md: 15px;
+  --sp-text-lg: 19px;
+  --sp-text-xl: 25px;
+  --sp-text-2xl: 30px;
+  --sp-text-stat: 26px;
+
+  /* type · weight */
+  --sp-weight-regular: 400;
+  --sp-weight-medium: 500;
+  --sp-weight-semibold: 600;
+  --sp-weight-bold: 700;
+
+  /* type · leading */
+  --sp-leading-flat: 1;
+  --sp-leading-tight: 1.15;
+  --sp-leading-snug: 1.3;
+  --sp-leading-normal: 1.5;
+  --sp-leading-relaxed: 1.6;
+
+  /* type · tracking */
+  --sp-tracking-tight: -0.03em;
+  --sp-tracking-snug: -0.02em;
+  --sp-tracking-wide: 0.04em;
+  --sp-tracking-eyebrow: 0.09em;
+
+  /* sizes */
+  --sp-border: 1px;
+  --sp-rail: 3px;
+  --sp-focus-ring: 2px;
+  --sp-focus-offset: 2px;
+  --sp-underline-offset: 2px;
+  --sp-dot-xs: 6px;
+  --sp-dot-sm: 8px;
+  --sp-dot-md: 9px;
+  --sp-track-h: 7px;
+  --sp-brand-mark: 28px;
+  --sp-control-h-sm: 32px;
+  --sp-control-h: 40px;
+  --sp-control-h-lg: 42px;
+  --sp-icon: 15px;
+
+  /* layout */
+  --sp-shell-max: 1180px;
+  --sp-measure: 62ch;
+  --sp-glow-h: 320px;
+  --sp-col-stat: 170px;
+  --sp-col-block: 180px;
+  --sp-col-rule: 230px;
+  --sp-dialog-max: 520px;
+
+  /* motion */
+  --sp-transition: 150ms ease-out;
+  --sp-transition-fast: 100ms ease-out;
+  --sp-pulse: 1.6s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--sp-bg);
+  color: var(--sp-ink);
+  font: var(--sp-weight-regular) var(--sp-text-md) / var(--sp-leading-relaxed) var(--sp-font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* One ambient wash behind the shell; never intercepts a pointer. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--sp-glow-h);
+  background: radial-gradient(900px 300px at 18% -10%, var(--sp-accent-glow), transparent 70%);
+  pointer-events: none;
+}
+
+/* A link inside running text is underlined, so it is distinguishable without
+   relying on colour (WCAG 1.4.1). Chrome links — the brand, the section nav,
+   a pill, a button — are shapes rather than prose and opt out below. */
+a {
+  color: var(--sp-accent);
+  text-decoration: underline;
+  text-underline-offset: var(--sp-underline-offset);
+}
+
+.sp-brand,
+.sp-nav a,
+a.sp-pill,
+a.sp-btn,
+.sp-meta a {
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: var(--sp-focus-ring) solid var(--sp-accent);
+  outline-offset: var(--sp-focus-offset);
+}
+
+.sp-shell {
+  position: relative;
+  max-width: var(--sp-shell-max);
+  margin: 0 auto;
+  padding: var(--sp-space-5) var(--sp-space-5) var(--sp-space-7);
+}
+
+/* Visible to a screen reader only. */
+.sp-sr {
+  position: absolute;
+  width: var(--sp-border);
+  height: var(--sp-border);
+  margin: calc(var(--sp-border) * -1);
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ==========================================================================
+   Shell — identity, section nav, authenticated scope
+   ========================================================================== */
+
+/* The scope sits at the trailing end of the bar. The auto margin belongs to
+   the bar, not to the scope, so the same markup can be used anywhere. */
+#sp-shell > .sp-scope {
+  margin-left: auto;
+}
+
+#sp-shell {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-space-4);
+  flex-wrap: wrap;
+  padding-bottom: var(--sp-space-5);
+}
+
+.sp-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-space-2);
+  min-width: 0;
+  color: var(--sp-ink);
+  font: var(--sp-weight-semibold) var(--sp-text-md) / var(--sp-leading-flat) var(--sp-font-sans);
+  letter-spacing: var(--sp-tracking-snug);
+}
+
+.sp-brand:hover {
+  text-decoration: none;
+}
+
+.sp-brand .sp-mark {
+  flex: 0 0 auto;
+  width: var(--sp-brand-mark);
+  height: var(--sp-brand-mark);
+  border-radius: var(--sp-radius-lg);
+  background: conic-gradient(from 210deg, var(--sp-accent), var(--sp-cc), var(--sp-accent));
+  box-shadow: 0 0 0 var(--sp-border) var(--sp-hairline);
+}
+
+.sp-brand small {
+  display: block;
+  margin-top: var(--sp-space-1);
+  color: var(--sp-ink-3);
+  font: var(--sp-weight-medium) var(--sp-text-eyebrow) / var(--sp-leading-snug) var(--sp-font-sans);
+  letter-spacing: var(--sp-tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+.sp-nav {
+  margin-left: var(--sp-space-5);
+  display: flex;
+  gap: var(--sp-space-1);
+  padding: var(--sp-space-1);
+  background: var(--sp-surface-1);
+  border: var(--sp-border) solid var(--sp-line);
+  border-radius: var(--sp-radius-pill);
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.sp-nav a {
+  flex: 0 0 auto;
+  padding: var(--sp-space-2) var(--sp-space-3);
+  border-radius: var(--sp-radius-pill);
+  color: var(--sp-ink-2);
+  font: var(--sp-weight-medium) var(--sp-text-xs) / var(--sp-leading-flat) var(--sp-font-sans);
+  white-space: nowrap;
+}
+
+.sp-nav a:hover {
+  background: var(--sp-surface-2);
+  color: var(--sp-ink);
+  text-decoration: none;
+}
+
+.sp-nav a[aria-current] {
+  background: var(--sp-surface-3);
+  color: var(--sp-ink);
+}
+
+.sp-scope {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-space-2);
+  flex-wrap: wrap;
+}
+
+.sp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-space-1);
+  padding: var(--sp-space-1) var(--sp-space-3);
+  background: var(--sp-surface-1);
+  border: var(--sp-border) solid var(--sp-line);
+  border-radius: var(--sp-radius-pill);
+  color: var(--sp-ink-2);
+  font: var(--sp-weight-medium) var(--sp-text-2xs) / var(--sp-leading-snug) var(--sp-font-sans);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+a.sp-pill:hover {
+  background: var(--sp-surface-2);
+  border-color: var(--sp-line-strong);
+  color: var(--sp-ink);
+}
+
+.sp-pill b {
+  color: var(--sp-ink);
+  font-weight: var(--sp-weight-semibold);
+}
+
+.sp-pill .sp-dot {
+  flex: 0 0 auto;
+  width: var(--sp-dot-xs);
+  height: var(--sp-dot-xs);
+  border-radius: 50%;
+  background: var(--sp-ok);
+}
+
+.sp-pill.sp-pill-warn {
+  border-color: var(--sp-warn-line);
+  color: var(--sp-warn-ink);
+}
+
+.sp-pill.sp-pill-warn .sp-dot {
+  background: var(--sp-warn);
+}
+
+.sp-pill.sp-pill-muted {
+  color: var(--sp-ink-3);
+}
+
+.sp-pill.sp-pill-muted .sp-dot {
+  background: var(--sp-ink-3);
+}
+
+/* Scope note — the "select SWARM" hint and the login warning. */
+.sp-scope-note {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--sp-ink-2);
+  font-size: var(--sp-text-xs);
+}
+
+/* Page-version guard banner. Ordered first so a stale document says so
+   above everything else in the bar. */
+.sp-banner {
+  order: -1;
+  flex: 1 1 100%;
+  display: flex;
+  gap: var(--sp-space-3);
+  margin: 0 0 var(--sp-space-4);
+  padding: var(--sp-space-3) var(--sp-space-4);
+  background: var(--sp-warn-soft);
+  border: var(--sp-border) solid var(--sp-warn-line);
+  border-radius: var(--sp-radius-md);
+  color: var(--sp-warn-ink);
+  font-size: var(--sp-text-sm);
+}
+
+.sp-banner b {
+  color: var(--sp-warn);
+}
+
+/* ==========================================================================
+   Page head
+   ========================================================================== */
+
+.sp-head {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-space-5);
+}
+
+.sp-title {
+  margin: 0;
+  font: var(--sp-weight-semibold) var(--sp-text-2xl) / var(--sp-leading-tight) var(--sp-font-sans);
+  letter-spacing: var(--sp-tracking-tight);
+}
+
+.sp-lede {
+  margin: var(--sp-space-1) 0 0;
+  max-width: var(--sp-measure);
+  color: var(--sp-ink-2);
+  font-size: var(--sp-text-sm);
+}
+
+.sp-head .sp-acts {
+  margin-left: auto;
+  display: flex;
+  gap: var(--sp-space-2);
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   Buttons
+   ========================================================================== */
+
+.sp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-space-2);
+  min-height: var(--sp-control-h);
+  padding: 0 var(--sp-space-4);
+  background: var(--sp-surface-2);
+  border: var(--sp-border) solid var(--sp-line);
+  border-radius: var(--sp-radius-md);
+  color: var(--sp-ink);
+  font: var(--sp-weight-medium) var(--sp-text-sm) / var(--sp-leading-flat) var(--sp-font-sans);
+  text-align: center;
+  cursor: pointer;
+  transition: background var(--sp-transition), border-color var(--sp-transition),
+    transform var(--sp-transition-fast);
+}
+
+.sp-btn:hover {
+  background: var(--sp-surface-3);
+  border-color: var(--sp-line-strong);
+  text-decoration: none;
+}
+
+.sp-btn:active {
+  transform: scale(0.985);
+}
+
+.sp-btn-primary {
+  background: var(--sp-accent);
+  border-color: var(--sp-accent);
+  color: var(--sp-accent-on);
+  font-weight: var(--sp-weight-semibold);
+}
+
+.sp-btn-primary:hover {
+  background: var(--sp-accent-hover);
+  border-color: var(--sp-accent-hover);
+}
+
+.sp-btn-ghost {
+  background: transparent;
+}
+
+.sp-btn-ghost:hover {
+  background: var(--sp-surface-2);
+}
+
+.sp-btn-danger {
+  background: transparent;
+  border-color: var(--sp-danger-line);
+  color: var(--sp-danger);
+}
+
+.sp-btn-danger:hover {
+  background: var(--sp-danger-soft);
+  border-color: var(--sp-danger);
+}
+
+.sp-btn-destroy {
+  background: var(--sp-destroy);
+  border-color: var(--sp-destroy);
+  color: var(--sp-destroy-on);
+  font-weight: var(--sp-weight-semibold);
+}
+
+.sp-btn-destroy:hover:not(:disabled) {
+  background: var(--sp-destroy-hover);
+  border-color: var(--sp-destroy-hover);
+}
+
+.sp-btn-sm {
+  min-height: var(--sp-control-h-sm);
+  padding: 0 var(--sp-space-3);
+  font-size: var(--sp-text-xs);
+}
+
+.sp-btn:disabled,
+.sp-btn[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   Stat tiles
+   ========================================================================== */
+
+.sp-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--sp-col-stat), 1fr));
+  gap: var(--sp-space-3);
+  margin-bottom: var(--sp-space-5);
+}
+
+.sp-stat {
+  min-width: 0;
+  padding: var(--sp-space-4);
+  background: var(--sp-surface-1);
+  border: var(--sp-border) solid var(--sp-line);
+  border-radius: var(--sp-radius-xl);
+}
+
+.sp-k {
+  color: var(--sp-ink-3);
+  font: var(--sp-weight-medium) var(--sp-text-eyebrow) / var(--sp-leading-snug) var(--sp-font-sans);
+  letter-spacing: var(--sp-tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+.sp-stat .sp-v {
+  margin-top: var(--sp-space-1);
+  font: var(--sp-weight-semibold) var(--sp-text-stat) / var(--sp-leading-tight) var(--sp-font-mono);
+  letter-spacing: var(--sp-tracking-snug);
+  /* A four-digit count must shrink, not push the tile open. */
+  overflow-wrap: anywhere;
+}
+
+.sp-stat .sp-v-ok {
+  color: var(--sp-ok);
+}
+
+.sp-stat .sp-v-warn {
+  color: var(--sp-warn);
+}
+
+.sp-stat .sp-n {
+  color: var(--sp-ink-3);
+  font-size: var(--sp-text-2xs);
+}
+
+/* ==========================================================================
+   Tools — filter field and segmented control
+   ========================================================================== */
+
+.sp-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-space-4);
+}
+
+.sp-search {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-space-2);
+  min-height: var(--sp-control-h);
+  padding: 0 var(--sp-space-3);
+  background: var(--sp-surface-1);
+  border: var(--sp-border) solid var(--sp-line);
+  border-radius: var(--sp-radius-md);
+  color: var(--sp-ink-3);
+}
+
+.sp-search:focus-within {
+  border-color: var(--sp-accent);
+}
+
+.sp-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  outline: 0;
+  color: var(--sp-ink);
+  font: var(--sp-weight-regular) var(--sp-text-sm) / var(--sp-leading-flat) var(--sp-font-sans);
+}
+
+.sp-search svg {
+  flex: 0 0 auto;
+  width: var(--sp-icon);
+  height: var(--sp-icon);
+}
+
+.sp-seg {
+  display: flex;
+  gap: var(--sp-space-1);
+  padding: var(--sp-space-1);
+  background: var(--sp-surface-1);
+  border: var(--sp-border) solid var(--sp-line);
+  border-radius: var(--sp-radius-md);
+  flex-wrap: wrap;
+}
+
+.sp-seg button {
+  min-height: var(--sp-control-h-sm);
+  padding: 0 var(--sp-space-3);
+  border: 0;
+  border-radius: var(--sp-radius-sm);
+  background: transparent;
+  color: var(--sp-ink-2);
+  font: var(--sp-weight-medium) var(--sp-text-xs) / var(--sp-leading-flat) var(--sp-font-sans);
+  cursor: pointer;
+}
+
+.sp-seg button[aria-pressed='true'] {
+  background: var(--sp-surface-3);
+  color: var(--sp-ink);
+}
+
+/* ==========================================================================
+   Card — one record, with a state rail on its leading edge
+   ========================================================================== */
+
+.sp-list {
+  display: grid;
+  gap: var(--sp-space-4);
+}
+
+.sp-card {
+  position: relative;
+  background: var(--sp-surface-1);
+  border: var(--sp-border) solid var(--sp-line);
+  border-radius: var(--sp-radius-xl);
+  overflow: hidden;
+}
+
+.sp-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--sp-rail);
+  background: var(--sp-ok);
+}
+
+.sp-card-warn::before {
+  background: var(--sp-warn);
+}
+
+.sp-card-warn {
+  border-color: var(--sp-warn-line);
+}
+
+.sp-card-busy::before {
+  background: var(--sp-accent);
+}
+
+.sp-card-unknown::before {
+  background: var(--sp-ink-3);
+}
+
+.sp-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-space-4);
+  flex-wrap: wrap;
+  padding: var(--sp-space-4) var(--sp-space-5);
+}
+
+.sp-card-title {
+  flex: 1 1 var(--sp-col-rule);
+  min-width: 0;
+}
+
+.sp-card-name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-space-2);
+  flex-wrap: wrap;
+  margin: 0;
+  font: var(--sp-weight-semibold) var(--sp-text-lg) / var(--sp-leading-snug) var(--sp-font-sans);
+  letter-spacing: var(--sp-tracking-snug);
+  overflow-wrap: anywhere;
+}
+
+.sp-card-acts {
+  margin-left: auto;
+  display: flex;
+  gap: var(--sp-space-2);
+  flex-wrap: wrap;
+}
+
+/* Secondary identifiers: UUID, image, age. Monospaced, never a headline. */
+.sp-meta {
+  display: flex;
+  gap: var(--sp-space-3);
+  flex-wrap: wrap;
+  margin-top: var(--sp-space-1);
+  color: var(--sp-ink-3);
+  font: var(--sp-weight-regular) var(--sp-text-2xs) / var(--sp-leading-normal) var(--sp-font-mono);
+  overflow-wrap: anywhere;
+}
+
+.sp-meta button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sp-ink-3);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sp-meta button:hover {
+  color: var(--sp-accent);
+}
+
+/* ==========================================================================
+   Badge — the one state word
+   ========================================================================== */
+
+.sp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-space-1);
+  padding: var(--sp-space-1) var(--sp-space-2);
+  border: var(--sp-border) solid transparent;
+  border-radius: var(--sp-radius-pill);
+  background: var(--sp-surface-3);
+  color: var(--sp-ink-2);
+  font: var(--sp-weight-semibold) var(--sp-text-eyebrow) / var(--sp-leading-relaxed) var(--sp-font-sans);
+  letter-spacing: var(--sp-tracking-wide);
+  white-space: nowrap;
+}
+
+.sp-badge i {
+  width: var(--sp-dot-xs);
+  height: var(--sp-dot-xs);
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.sp-badge-ok {
+  background: var(--sp-ok-soft);
+  border-color: var(--sp-ok-line);
+  color: var(--sp-ok);
+}
+
+.sp-badge-warn {
+  background: var(--sp-warn-soft);
+  border-color: var(--sp-warn-line);
+  color: var(--sp-warn);
+}
+
+.sp-badge-busy {
+  background: var(--sp-accent-soft);
+  border-color: var(--sp-accent-line);
+  color: var(--sp-accent-ink);
+}
+
+.sp-badge-busy i {
+  animation: sp-pulse var(--sp-pulse);
+}
+
+.sp-badge-bad {
+  background: var(--sp-danger-soft);
+  border-color: var(--sp-danger-line);
+  color: var(--sp-danger);
+}
+
+@keyframes sp-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* ==========================================================================
+   Status blocks — readiness, publication, discovery
+   ========================================================================== */
+
+.sp-blocks {
+  display: flex;
+  gap: var(--sp-space-5);
+  flex-wrap: wrap;
+  padding: 0 var(--sp-space-5) var(--sp-space-4);
+}
+
+.sp-block {
+  flex: 1 1 var(--sp-col-block);
+  min-width: 0;
+}
+
+.sp-block .sp-k {
+  margin-bottom: var(--sp-space-1);
+}
+
+.sp-block .sp-v {
+  color: var(--sp-ink);
+  font: var(--sp-weight-regular) var(--sp-text-sm) / var(--sp-leading-normal) var(--sp-font-sans);
+  overflow-wrap: anywhere;
+}
+
+.sp-block .sp-v b {
+  font-family: var(--sp-font-mono);
+  font-weight: var(--sp-weight-semibold);
+}
+
+.sp-block .sp-sub {
+  margin-top: var(--sp-space-1);
+  color: var(--sp-ink-3);
+  font-size: var(--sp-text-xs);
+}
+
+.sp-mono {
+  font-family: var(--sp-font-mono);
+  overflow-wrap: anywhere;
+}
+
+.sp-mute {
+  color: var(--sp-ink-3);
+}
+
+/* Readiness track: one segment per node, no number hidden in a tooltip. */
+.sp-track {
+  display: flex;
+  gap: var(--sp-space-1);
+  margin-top: var(--sp-space-2);
+}
+
+.sp-track span {
+  flex: 1 1 auto;
+  height: var(--sp-track-h);
+  border-radius: var(--sp-radius-xs);
+  background: var(--sp-surface-track);
+}
+
+.sp-track span.sp-on {
+  background: var(--sp-ok);
+}
+
+.sp-track span.sp-bad {
+  background: var(--sp-danger);
+}
+
+.sp-track span.sp-pend {
+  background: var(--sp-accent);
+  opacity: 0.65;
+}
+
+.sp-link-ext {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-space-1);
+  font-size: var(--sp-text-xs);
+  overflow-wrap: anywhere;
+}
+
+.sp-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-space-1);
+  color: var(--sp-ok);
+  font-size: var(--sp-text-2xs);
+}
+
+/* ==========================================================================
+   Node strip
+   ========================================================================== */
+
+.sp-nodes {
+  display: flex;
+  gap: var(--sp-space-2);
+  flex-wrap: wrap;
+  padding: 0 var(--sp-space-5) var(--sp-space-4);
+}
+
+.sp-node {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-space-2);
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--sp-space-2) var(--sp-space-3);
+  background: var(--sp-surface-2);
+  border: var(--sp-border) solid var(--sp-line);
+  border-radius: var(--sp-radius-lg);
+}
+
+.sp-node-bad {
+  background: var(--sp-danger-soft);
+  border-color: var(--sp-danger-line);
+}
+
+.sp-node .sp-st {
+  flex: 0 0 auto;
+  width: var(--sp-dot-sm);
+  height: var(--sp-dot-sm);
+  border-radius: 50%;
+  background: var(--sp-ok);
+}
+
+.sp-node-bad .sp-st {
+  background: var(--sp-danger);
+}
+
+.sp-node-pend .sp-st {
+  background: var(--sp-accent);
+  animation: sp-pulse var(--sp-pulse);
+}
+
+.sp-node-unknown .sp-st {
+  background: var(--sp-ink-3);
+}
+
+.sp-node-id {
+  min-width: 0;
+}
+
+.sp-node .sp-nm {
+  display: block;
+  color: var(--sp-ink);
+  font: var(--sp-weight-medium) var(--sp-text-2xs) / var(--sp-leading-snug) var(--sp-font-mono);
+  overflow-wrap: anywhere;
+}
+
+.sp-node .sp-hs {
+  display: block;
+  color: var(--sp-ink-3);
+  font: var(--sp-weight-regular) var(--sp-text-2xs) / var(--sp-leading-snug) var(--sp-font-sans);
+  overflow-wrap: anywhere;
+}
+
+/* Confidential-hardware marker. The slot stays empty until the API reports
+   the launch mode per node — it is never guessed from the host catalogue. */
+.sp-cc {
+  flex: 0 0 auto;
+  padding: 0 var(--sp-space-1);
+  background: var(--sp-cc-soft);
+  border: var(--sp-border) solid var(--sp-cc-line);
+  border-radius: var(--sp-radius-xs);
+  color: var(--sp-cc);
+  font: var(--sp-weight-semibold) var(--sp-text-eyebrow) / var(--sp-leading-relaxed) var(--sp-font-sans);
+  letter-spacing: var(--sp-tracking-wide);
+  white-space: nowrap;
+}
+
+.sp-cc-plain {
+  background: var(--sp-surface-4);
+  border-color: var(--sp-line);
+  color: var(--sp-ink-3);
+}
+
+/* ==========================================================================
+   Note — one reason, one consequence, one next step
+   ========================================================================== */
+
+.sp-note {
+  display: flex;
+  gap: var(--sp-space-3);
+  margin: 0 var(--sp-space-5) var(--sp-space-4);
+  padding: var(--sp-space-3) var(--sp-space-4);
+  background: var(--sp-warn-soft);
+  border: var(--sp-border) solid var(--sp-warn-line);
+  border-radius: var(--sp-radius-md);
+  color: var(--sp-warn-ink);
+  font-size: var(--sp-text-sm);
+}
+
+.sp-note b {
+  color: var(--sp-warn);
+}
+
+.sp-note .sp-g {
+  flex: 0 0 auto;
+  color: var(--sp-warn);
+  font-weight: var(--sp-weight-bold);
+}
+
+.sp-note-bad {
+  background: var(--sp-danger-soft);
+  border-color: var(--sp-danger-line);
+  color: var(--sp-ink-2);
+}
+
+.sp-note-bad b,
+.sp-note-bad .sp-g {
+  color: var(--sp-danger);
+}
+
+.sp-note-info {
+  background: var(--sp-accent-soft);
+  border-color: var(--sp-accent-line);
+  color: var(--sp-ink-2);
+}
+
+.sp-note-info b,
+.sp-note-info .sp-g {
+  color: var(--sp-accent-ink);
+}
+
+/* ==========================================================================
+   Request log — one row per request, with its request ID
+   ========================================================================== */
+
+.sp-log {
+  display: grid;
+  gap: 0;
+  padding: 0 var(--sp-space-5) var(--sp-space-5);
+}
+
+.sp-log .sp-ev {
+  display: grid;
+  grid-template-columns: var(--sp-dot-md) 1fr auto;
+  gap: var(--sp-space-3);
+  align-items: start;
+  padding: var(--sp-space-2) 0;
+  border-bottom: var(--sp-border) solid var(--sp-line-soft);
+}
+
+.sp-log .sp-ev:last-child {
+  border-bottom: 0;
+}
+
+.sp-log .sp-m {
+  width: var(--sp-dot-md);
+  height: var(--sp-dot-md);
+  margin-top: var(--sp-space-1);
+  border-radius: 50%;
+  background: var(--sp-ok);
+}
+
+.sp-log .sp-ev-bad .sp-m {
+  background: var(--sp-danger);
+}
+
+.sp-log .sp-ev-wait .sp-m {
+  background: var(--sp-accent);
+}
+
+.sp-log .sp-ev p {
+  margin: 0;
+  color: var(--sp-ink-2);
+  font-size: var(--sp-text-xs);
+  overflow-wrap: anywhere;
+}
+
+.sp-log .sp-ev p b {
+  color: var(--sp-ink);
+  font-weight: var(--sp-weight-medium);
+}
+
+.sp-log .sp-t {
+  color: var(--sp-ink-3);
+  font: var(--sp-weight-regular) var(--sp-text-2xs) / var(--sp-leading-relaxed) var(--sp-font-mono);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Table — identifiers never break mid-string; the wrapper scrolls instead
+   ==========================================================================
+   The wrapper is a horizontal scroll region, so its markup must carry
+   tabindex="0": a region a mouse can scroll and a keyboard cannot is an
+   accessibility failure (axe: scrollable-region-focusable). The table's
+   <caption> names it.
+   ========================================================================== */
+
+.sp-table-wrap {
+  border: var(--sp-border) solid var(--sp-line);
+  border-radius: var(--sp-radius-xl);
+  background: var(--sp-surface-1);
+  overflow-x: auto;
+}
+
+.sp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--sp-text-xs);
+}
+
+.sp-table caption {
+  padding: var(--sp-space-3) var(--sp-space-4);
+  color: var(--sp-ink-3);
+  font: var(--sp-weight-medium) var(--sp-text-eyebrow) / var(--sp-leading-snug) var(--sp-font-sans);
+  letter-spacing: var(--sp-tracking-eyebrow);
+  text-transform: uppercase;
+  text-align: left;
+}
+
+.sp-table th,
+.sp-table td {
+  padding: var(--sp-space-3) var(--sp-space-4);
+  border-bottom: var(--sp-border) solid var(--sp-line-soft);
+  text-align: left;
+  vertical-align: top;
+}
+
+.sp-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--sp-surface-2);
+  color: var(--sp-ink-3);
+  font: var(--sp-weight-semibold) var(--sp-text-eyebrow) / var(--sp-leading-snug) var(--sp-font-sans);
+  letter-spacing: var(--sp-tracking-eyebrow);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sp-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.sp-table tbody tr:hover td {
+  background: var(--sp-surface-2);
+}
+
+/* A number column is right-aligned, monospaced and never wrapped. */
+.sp-table .sp-num {
+  font-family: var(--sp-font-mono);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* An identifier column keeps the string intact and lets the wrapper scroll. */
+.sp-table .sp-id {
+  font-family: var(--sp-font-mono);
+  white-space: nowrap;
+}
+
+.sp-table td.sp-table-empty {
+  padding: var(--sp-space-5) var(--sp-space-4);
+  color: var(--sp-ink-3);
+  text-align: center;
+}
+
+/* ==========================================================================
+   Form field
+   ========================================================================== */
+
+.sp-fields {
+  display: grid;
+  gap: var(--sp-space-4);
+}
+
+.sp-fieldset {
+  margin: 0;
+  padding: var(--sp-space-4) var(--sp-space-5) var(--sp-space-5);
+  background: var(--sp-surface-1);
+  border: var(--sp-border) solid var(--sp-line);
+  border-radius: var(--sp-radius-xl);
+}
+
+.sp-fieldset > legend {
+  padding: 0;
+  color: var(--sp-ink-3);
+  font: var(--sp-weight-medium) var(--sp-text-eyebrow) / var(--sp-leading-snug) var(--sp-font-sans);
+  letter-spacing: var(--sp-tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+.sp-field {
+  display: grid;
+  gap: var(--sp-space-2);
+  min-width: 0;
+}
+
+.sp-field > label {
+  color: var(--sp-ink);
+  font: var(--sp-weight-medium) var(--sp-text-xs) / var(--sp-leading-normal) var(--sp-font-sans);
+}
+
+.sp-field input,
+.sp-field select,
+.sp-field textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--sp-control-h-lg);
+  padding: var(--sp-space-2) var(--sp-space-3);
+  background: var(--sp-surface-2);
+  border: var(--sp-border) solid var(--sp-line);
+  border-radius: var(--sp-radius-md);
+  color: var(--sp-ink);
+  font: var(--sp-weight-regular) var(--sp-text-sm) / var(--sp-leading-normal) var(--sp-font-sans);
+  outline: 0;
+}
+
+.sp-field input:focus-visible,
+.sp-field select:focus-visible,
+.sp-field textarea:focus-visible {
+  border-color: var(--sp-accent);
+  outline: var(--sp-focus-ring) solid var(--sp-accent-soft);
+  outline-offset: 0;
+}
+
+.sp-field .sp-hint {
+  margin: 0;
+  color: var(--sp-ink-3);
+  font-size: var(--sp-text-2xs);
+}
+
+.sp-field .sp-err {
+  margin: 0;
+  color: var(--sp-danger);
+  font-size: var(--sp-text-2xs);
+}
+
+.sp-field-bad input,
+.sp-field-bad select,
+.sp-field-bad textarea {
+  border-color: var(--sp-danger);
+}
+
+.sp-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-space-2);
+  margin: var(--sp-space-3) 0 0;
+  color: var(--sp-ink-2);
+  font-size: var(--sp-text-xs);
+}
+
+.sp-check input {
+  flex: 0 0 auto;
+  margin: 0;
+  accent-color: var(--sp-accent);
+}
+
+/* ==========================================================================
+   Disclosure — rules and limits live here, not in body copy
+   ========================================================================== */
+
+.sp-more {
+  border-top: var(--sp-border) solid var(--sp-line-soft);
+}
+
+.sp-more > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-space-2);
+  padding: var(--sp-space-3) var(--sp-space-5);
+  color: var(--sp-ink-2);
+  font: var(--sp-weight-medium) var(--sp-text-xs) / var(--sp-leading-normal) var(--sp-font-sans);
+  list-style: none;
+  cursor: pointer;
+}
+
+.sp-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.sp-more > summary::before {
+  content: '';
+  width: var(--sp-dot-xs);
+  height: var(--sp-dot-xs);
+  border-right: var(--sp-border) solid var(--sp-ink-3);
+  border-bottom: var(--sp-border) solid var(--sp-ink-3);
+  transform: rotate(-45deg);
+  transition: transform var(--sp-transition);
+}
+
+.sp-more[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.sp-more > summary:hover {
+  background: var(--sp-surface-2);
+  color: var(--sp-ink);
+}
+
+.sp-rules {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--sp-col-rule), 1fr));
+  gap: var(--sp-space-5);
+  padding: 0 var(--sp-space-5) var(--sp-space-5);
+  color: var(--sp-ink-3);
+  font-size: var(--sp-text-xs);
+}
+
+.sp-rules-title {
+  margin: 0 0 var(--sp-space-1);
+  color: var(--sp-ink-2);
+  font: var(--sp-weight-medium) var(--sp-text-eyebrow) / var(--sp-leading-snug) var(--sp-font-sans);
+  letter-spacing: var(--sp-tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+.sp-rules ul {
+  margin: 0;
+  padding-left: var(--sp-space-4);
+}
+
+.sp-rules li {
+  margin-bottom: var(--sp-space-1);
+}
+
+/* ==========================================================================
+   Dialog — a confirmation is a dialog, never window.prompt
+   ========================================================================== */
+
+dialog.sp-dialog {
+  width: calc(100% - var(--sp-space-6));
+  max-width: var(--sp-dialog-max);
+  padding: 0;
+  background: var(--sp-surface-1);
+  border: var(--sp-border) solid var(--sp-line);
+  border-radius: var(--sp-radius-xl);
+  color: var(--sp-ink);
+  box-shadow: var(--sp-shadow-overlay);
+}
+
+dialog.sp-dialog::backdrop {
+  background: var(--sp-backdrop);
+}
+
+.sp-dialog-body {
+  padding: var(--sp-space-5);
+}
+
+.sp-dialog-title {
+  margin: 0 0 var(--sp-space-2);
+  font: var(--sp-weight-semibold) var(--sp-text-lg) / var(--sp-leading-snug) var(--sp-font-sans);
+  letter-spacing: var(--sp-tracking-snug);
+  overflow-wrap: anywhere;
+}
+
+.sp-dialog-body p {
+  margin: 0 0 var(--sp-space-3);
+  color: var(--sp-ink-2);
+  font-size: var(--sp-text-sm);
+}
+
+.sp-dialog-body ul {
+  margin: 0 0 var(--sp-space-4);
+  padding-left: var(--sp-space-5);
+  color: var(--sp-ink-2);
+  font-size: var(--sp-text-xs);
+}
+
+.sp-dialog-body li {
+  margin-bottom: var(--sp-space-1);
+}
+
+.sp-dialog-body li b {
+  color: var(--sp-ink);
+}
+
+.sp-dialog-acts {
+  display: flex;
+  gap: var(--sp-space-2);
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: var(--sp-space-5);
+}
+
+/* ==========================================================================
+   Empty and loading states
+   ========================================================================== */
+
+.sp-empty {
+  padding: var(--sp-space-6) var(--sp-space-5);
+  background: var(--sp-surface-1);
+  border: var(--sp-border) solid var(--sp-line);
+  border-radius: var(--sp-radius-xl);
+  color: var(--sp-ink-2);
+  text-align: center;
+}
+
+.sp-empty-title {
+  margin: 0 0 var(--sp-space-2);
+  color: var(--sp-ink);
+  font: var(--sp-weight-semibold) var(--sp-text-lg) / var(--sp-leading-snug) var(--sp-font-sans);
+  letter-spacing: var(--sp-tracking-snug);
+}
+
+.sp-empty-body {
+  margin: 0 auto var(--sp-space-4);
+  max-width: var(--sp-measure);
+  color: var(--sp-ink-2);
+  font-size: var(--sp-text-sm);
+}
+
+.sp-skeleton {
+  min-height: var(--sp-control-h-sm);
+  background: var(--sp-surface-3);
+  border-radius: var(--sp-radius-sm);
+  animation: sp-breathe var(--sp-pulse);
+}
+
+.sp-skeleton-line {
+  min-height: var(--sp-track-h);
+  max-width: var(--sp-col-block);
+}
+
+@keyframes sp-breathe {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* ==========================================================================
+   Narrow viewports — nothing overflows at 390px
+   ========================================================================== */
+
+@media (max-width: 760px) {
+  .sp-shell {
+    padding: var(--sp-space-4) var(--sp-space-4) var(--sp-space-6);
+  }
+
+  .sp-title {
+    font-size: var(--sp-text-xl);
+  }
+
+  .sp-nav {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+  }
+
+  #sp-shell > .sp-scope {
+    margin-left: 0;
+  }
+
+  .sp-head .sp-acts,
+  .sp-card-acts {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .sp-card-head,
+  .sp-blocks,
+  .sp-nodes,
+  .sp-log,
+  .sp-rules,
+  .sp-more > summary {
+    padding-left: var(--sp-space-4);
+    padding-right: var(--sp-space-4);
+  }
+
+  .sp-note {
+    margin-left: var(--sp-space-4);
+    margin-right: var(--sp-space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

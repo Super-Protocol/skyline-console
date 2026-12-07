@@ -30,10 +30,49 @@ jobs:
           python3 -m py_compile SuperProtocol/build/*.py
           node --check SuperProtocol/build/assemble-static.js
           git diff --check
+      - name: Check the standalone console assets parse
+        run: |
+          for script in SuperProtocol/assets/*.js SuperProtocol/test/fixtures/*.js; do
+            node --check "$script"
+          done
+
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Resolve the toolchain the component lock pins
+        id: toolchain
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          lock = json.loads(Path('SuperProtocol/build/component-lock.json').read_bytes())
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:
+              stream.write('node=' + lock['node_version'] + '\n')
+              stream.write('yarn=' + lock['yarn_version'] + '\n')
+          PY
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ steps.toolchain.outputs.node }}
+      - name: Activate the pinned yarn
+        run: |
+          corepack enable
+          corepack prepare "yarn@${{ steps.toolchain.outputs.yarn }}" --activate
+          test "$(yarn --version)" = "${{ steps.toolchain.outputs.yarn }}"
+      - name: Install dependencies from the frozen lockfile
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
+          HUSKY_SKIP_HOOKS: '1'
+        run: yarn install --frozen-lockfile --non-interactive
+      - name: Unit tests for the standalone SPVM console assets
+        run: yarn test:unit SuperProtocol/test
 
   publish:
     if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.repository == 'Super-Protocol/skyline-console' && (github.ref == 'refs/heads/feature/knot' || github.ref == 'refs/heads/feature/multi-ingress' || github.ref == 'refs/heads/sp-main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/openstack-control-plane-ha'))
-    needs: check
+    needs: [check, unit]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
