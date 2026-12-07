@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Super Protocol console — component gallery</title>
+<link rel="stylesheet" href="sp-console.css">
+<link rel="stylesheet" href="sp-console-gallery.css">
+<script src="sp-console-gallery.js" defer></script>
+<script src="sp-shell.js" defer></script>
+</head>
+<body>
+<div class="sp-shell">
+
+  <header id="sp-shell" data-section="clusters"></header>
+
+  <main>
+    <div class="sp-head">
+      <div>
+        <h1 class="sp-title">Component gallery</h1>
+        <p class="sp-lede">Every shared component of the Super Protocol console, in the states
+          that carry risk: empty, loading, error, long text and a number that does not fit.
+          Dark only — a light theme is a separate decision. Fixtures throughout: no real
+          cluster, domain, host or wallet appears on this page.</p>
+      </div>
+    </div>
+
+    <!-- ============================================================= -->
+    <section class="g-section" aria-labelledby="g-scope">
+      <h2 class="g-label" id="g-scope">Shell — authenticated scope</h2>
+      <p class="g-what">The bar above is the real shell, rendered by <code>sp-shell.js</code>
+        from the static section table, with the project it reports from
+        <code>/spvm-api/v1/project</code>. The three states the call can end in:</p>
+      <div class="g-frame g-stack">
+        <div class="sp-scope">
+          <span class="sp-pill"><span class="sp-dot" aria-hidden="true"></span>Project <b>SWARM</b></span>
+        </div>
+        <div class="sp-scope">
+          <span class="sp-pill sp-pill-warn"><span class="sp-dot" aria-hidden="true"></span>Project <b>admin</b></span>
+          <p class="sp-scope-note">For Swarm workloads, select SWARM in the Skyline project
+            selector. <a href="#g-scope">Open Skyline</a></p>
+        </div>
+        <div class="sp-scope">
+          <span class="sp-pill sp-pill-muted">Project unavailable</span>
+          <p class="sp-scope-note">Unable to verify the current project. Check your Skyline
+            login before submitting changes.</p>
+        </div>
+      </div>
+      <p class="g-what">A cached page from an earlier release is announced, once, above the bar:</p>
+      <div class="g-frame">
+        <p class="sp-banner" role="alert"><span class="sp-g" aria-hidden="true">!</span><span><b>This
+          page is out of date.</b> Your browser is showing a copy of this page from an earlier
+          console release, so what you see may not match what the console does. Reload bypassing
+          the cache (Ctrl+Shift+R, or Shift+Cmd+R on macOS) before submitting anything.</span></p>
+      </div>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="g-section" aria-labelledby="g-btn">
+      <h2 class="g-label" id="g-btn">Buttons</h2>
+      <p class="g-what">Four intents and two sizes. Destructive is the only filled red; the
+        outlined red opens a confirmation, it never acts on click.</p>
+      <div class="g-row">
+        <button class="sp-btn sp-btn-primary" type="button">Create cluster</button>
+        <button class="sp-btn" type="button">Add node</button>
+        <button class="sp-btn sp-btn-ghost" type="button">Refresh</button>
+        <button class="sp-btn sp-btn-danger" type="button">Delete…</button>
+        <button class="sp-btn sp-btn-destroy" type="button">Delete permanently</button>
+        <button class="sp-btn" type="button" disabled>Add node</button>
+      </div>
+      <div class="g-row">
+        <button class="sp-btn sp-btn-sm" type="button">Add node</button>
+        <button class="sp-btn sp-btn-sm sp-btn-danger" type="button">Delete…</button>
+        <button class="sp-btn sp-btn-sm" type="button">A button whose label was never meant to be this long</button>
+      </div>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="g-section" aria-labelledby="g-stats">
+      <h2 class="g-label" id="g-stats">Stat tiles</h2>
+      <p class="g-what">The last tile holds a number nobody designed for; it wraps inside the
+        tile instead of pushing the grid open.</p>
+      <div class="sp-stats">
+        <div class="sp-stat"><div class="sp-k">Clusters</div><div class="sp-v">3</div><div class="sp-n">1 needs attention</div></div>
+        <div class="sp-stat"><div class="sp-k">Confidential nodes</div><div class="sp-v sp-v-ok">3</div><div class="sp-n">of 10 instances</div></div>
+        <div class="sp-stat"><div class="sp-k">Failed nodes</div><div class="sp-v sp-v-warn">1</div><div class="sp-n">manual recovery</div></div>
+        <div class="sp-stat"><div class="sp-k">Reserved MiB</div><div class="sp-v">18446744073709551615</div><div class="sp-n">reported by Placement</div></div>
+      </div>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="g-section" aria-labelledby="g-tools">
+      <h2 class="g-label" id="g-tools">Filter and segmented control</h2>
+      <p class="g-what">One filter field, one state filter. Both collapse onto their own rows
+        before anything clips.</p>
+      <div class="sp-tools">
+        <label class="sp-search">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.6"/></svg>
+          <input type="search" placeholder="Filter by name, UUID or domain" aria-label="Filter clusters">
+        </label>
+        <div class="sp-seg" role="group" aria-label="Filter by state">
+          <button type="button" aria-pressed="true">All</button>
+          <button type="button" aria-pressed="false">Attention</button>
+          <button type="button" aria-pressed="false">Healthy</button>
+          <button type="button" aria-pressed="false">Provisioning</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="g-section" aria-labelledby="g-card">
+      <h2 class="g-label" id="g-card">Status card, badge, status blocks, node strip, note, request log</h2>
+      <p class="g-what">One record per card: the state word once, the readiness as "ready N of
+        minimum M", everything else secondary. The rail on the leading edge repeats the state
+        for anyone scanning the column. The confidential-hardware slot on each node is
+        deliberately empty — the API does not report a per-node launch mode yet, and the UI
+        does not guess it from the host catalogue.</p>
+
+      <div class="sp-list">
+        <article class="sp-card sp-card-warn">
+          <div class="sp-card-head">
+            <div class="sp-card-title">
+              <h3 class="sp-card-name">swarm-staging-emea-frankfurt-confidential-inference-02
+                <span class="sp-badge sp-badge-warn"><i></i>DEGRADED</span></h3>
+              <div class="sp-meta"><span>4f1c9a2e-7b55-4d31-98ac-0e2d6b7f1a44</span>
+                <button type="button">copy UUID</button><span>build-449-release</span><span>created 6 d ago</span></div>
+            </div>
+            <div class="sp-card-acts">
+              <button class="sp-btn sp-btn-sm" type="button">Add node</button>
+              <button class="sp-btn sp-btn-sm sp-btn-danger" type="button" data-sp-delete="swarm-staging-emea-frankfurt-confidential-inference-02">Delete…</button>
+            </div>
+          </div>
+          <div class="sp-blocks">
+            <div class="sp-block">
+              <div class="sp-k">Readiness</div>
+              <div class="sp-v"><b>2</b> ready <span class="sp-mute">of minimum <b>3</b></span></div>
+              <div class="sp-track" role="img" aria-label="2 nodes ready, 1 failed">
+                <span class="sp-on"></span><span class="sp-on"></span><span class="sp-bad"></span></div>
+            </div>
+            <div class="sp-block">
+              <div class="sp-k">Public UI</div>
+              <div class="sp-v">PUBLISHING</div>
+              <div class="sp-sub">Waiting for Knot answers to agree</div>
+            </div>
+            <div class="sp-block">
+              <div class="sp-k">Discovery</div>
+              <div class="sp-v">0 gateways</div>
+              <div class="sp-sub">No reachable OpenResty yet</div>
+            </div>
+          </div>
+          <p class="sp-note"><span class="sp-g" aria-hidden="true">!</span><span><b>One node failed;
+            recovery is manual.</b> Nothing is restarted, replaced or deleted automatically.
+            Check the host, then add a replacement node.</span></p>
+          <div class="sp-nodes">
+            <div class="sp-node"><span class="sp-st" aria-hidden="true"></span><span class="sp-node-id"><span class="sp-nm">staging-02-bootstrap</span><span class="sp-hs">bootstrap · host-a</span></span></div>
+            <div class="sp-node"><span class="sp-st" aria-hidden="true"></span><span class="sp-node-id"><span class="sp-nm">staging-02-join-1</span><span class="sp-hs">join · host-b</span></span></div>
+            <div class="sp-node sp-node-bad"><span class="sp-st" aria-hidden="true"></span><span class="sp-node-id"><span class="sp-nm">staging-emea-frankfurt-inference-02-join-2</span><span class="sp-hs">join · host-c · ERROR</span></span></div>
+          </div>
+          <details class="sp-more" open>
+            <summary>Diagnostics and request log</summary>
+            <div class="sp-log">
+              <div class="sp-ev sp-ev-bad"><span class="sp-m" aria-hidden="true"></span><p><b>staging-02-join-2
+                did not report SPVM readiness.</b> Host helper timed out during the launch window;
+                the Nova instance is kept for review. Request <span class="sp-mono">8c21f0a4-1d7e-4a66-9b3c-0f51c7a1ff04</span></p><span class="sp-t">12:04</span></div>
+              <div class="sp-ev sp-ev-wait"><span class="sp-m" aria-hidden="true"></span><p><b>Public UI
+                publication waiting.</b> Knot answers diverge between replicas; no ingress route
+                applied yet.</p><span class="sp-t">12:02</span></div>
+              <div class="sp-ev"><span class="sp-m" aria-hidden="true"></span><p><b>Join contacts
+                verified</b> — 2 Nova/Neutron candidates, not a guest health check.</p><span class="sp-t">11:58</span></div>
+            </div>
+          </details>
+        </article>
+
+        <article class="sp-card">
+          <div class="sp-card-head">
+            <div class="sp-card-title">
+              <h3 class="sp-card-name">swarm-prod-01 <span class="sp-badge sp-badge-ok"><i></i>ACTIVE</span></h3>
+              <div class="sp-meta"><span>b7c1d08f-3a64-42f8-9c17-5e9a0b4d2c10</span>
+                <button type="button">copy UUID</button><span>build-449-release</span><span>created 21 d ago</span></div>
+            </div>
+            <div class="sp-card-acts">
+              <button class="sp-btn sp-btn-sm" type="button">Add node</button>
+              <button class="sp-btn sp-btn-sm sp-btn-danger" type="button" data-sp-delete="swarm-prod-01">Delete…</button>
+            </div>
+          </div>
+          <div class="sp-blocks">
+            <div class="sp-block">
+              <div class="sp-k">Readiness</div>
+              <div class="sp-v"><b>4</b> ready <span class="sp-mute">of minimum <b>3</b></span></div>
+              <div class="sp-track" role="img" aria-label="4 nodes ready">
+                <span class="sp-on"></span><span class="sp-on"></span><span class="sp-on"></span><span class="sp-on"></span></div>
+            </div>
+            <div class="sp-block">
+              <div class="sp-k">Public UI</div>
+              <div class="sp-v"><a class="sp-link-ext" href="#g-card">swarm-prod-01.swarm.example.org</a></div>
+              <div class="sp-sub"><span class="sp-verified"><span aria-hidden="true">✓</span>HTTPS verified 4 min ago</span></div>
+            </div>
+            <div class="sp-block">
+              <div class="sp-k">Discovery</div>
+              <div class="sp-v">3 gateways</div>
+              <div class="sp-sub">Last verified 11:59</div>
+            </div>
+          </div>
+          <div class="sp-nodes">
+            <div class="sp-node"><span class="sp-st" aria-hidden="true"></span><span class="sp-node-id"><span class="sp-nm">prod-01-bootstrap</span><span class="sp-hs">bootstrap · host-a</span></span></div>
+            <div class="sp-node"><span class="sp-st" aria-hidden="true"></span><span class="sp-node-id"><span class="sp-nm">prod-01-join-1</span><span class="sp-hs">join · host-a</span></span></div>
+            <div class="sp-node"><span class="sp-st" aria-hidden="true"></span><span class="sp-node-id"><span class="sp-nm">prod-01-join-2</span><span class="sp-hs">join · host-b</span></span></div>
+            <div class="sp-node"><span class="sp-st" aria-hidden="true"></span><span class="sp-node-id"><span class="sp-nm">prod-01-join-3</span><span class="sp-hs">join · host-c</span></span></div>
+          </div>
+        </article>
+
+        <article class="sp-card sp-card-busy">
+          <div class="sp-card-head">
+            <div class="sp-card-title">
+              <h3 class="sp-card-name">swarm-dev-03 <span class="sp-badge sp-badge-busy"><i></i>PROVISIONING</span></h3>
+              <div class="sp-meta"><span>9ad5e711-c0f2-4b8e-86d3-7c41f0b9e255</span><span>build-449-debug</span><span>created 3 min ago</span></div>
+            </div>
+          </div>
+          <div class="sp-blocks">
+            <div class="sp-block">
+              <div class="sp-k">Readiness</div>
+              <div class="sp-v"><b>1</b> ready <span class="sp-mute">of minimum <b>3</b></span></div>
+              <div class="sp-track" role="img" aria-label="1 node ready, 2 building">
+                <span class="sp-on"></span><span class="sp-pend"></span><span class="sp-pend"></span></div>
+            </div>
+            <div class="sp-block">
+              <div class="sp-k">Public UI</div>
+              <div class="sp-v sp-mute">Not requested</div>
+            </div>
+            <div class="sp-block">
+              <div class="sp-k">Request</div>
+              <div class="sp-v sp-mono">8c21f0a4-1d7e-4a66-9b3c-0f51c7a1ff04</div>
+              <div class="sp-sub">joining</div>
+            </div>
+          </div>
+          <div class="sp-nodes">
+            <div class="sp-node"><span class="sp-st" aria-hidden="true"></span><span class="sp-node-id"><span class="sp-nm">dev-03-bootstrap</span><span class="sp-hs">bootstrap · host-a</span></span></div>
+            <div class="sp-node sp-node-pend"><span class="sp-st" aria-hidden="true"></span><span class="sp-node-id"><span class="sp-nm">dev-03-join-1</span><span class="sp-hs">join · host-b · BUILD</span></span></div>
+          </div>
+        </article>
+
+        <article class="sp-card sp-card-unknown">
+          <div class="sp-card-head">
+            <div class="sp-card-title">
+              <h3 class="sp-card-name">swarm-legacy-07 <span class="sp-badge">SUSPENDING</span></h3>
+              <div class="sp-meta"><span>c0de0000-0000-4000-8000-000000000007</span><span>created 94 d ago</span></div>
+            </div>
+          </div>
+          <div class="sp-blocks">
+            <div class="sp-block">
+              <div class="sp-k">Readiness</div>
+              <div class="sp-v"><b>0</b> ready <span class="sp-mute">of minimum <b>3</b></span></div>
+            </div>
+            <div class="sp-block">
+              <div class="sp-k">Status</div>
+              <div class="sp-v">SUSPENDING</div>
+              <div class="sp-sub">Reported by the API; shown verbatim because this build does
+                not recognise it.</div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="g-section" aria-labelledby="g-states">
+      <h2 class="g-label" id="g-states">Empty, loading and error</h2>
+      <p class="g-what">Three answers to "there is nothing here yet", "we are asking" and "the
+        ask failed". None of them is a grey paragraph.</p>
+      <div class="g-stack">
+        <div class="sp-empty">
+          <h3 class="sp-empty-title">No Swarm clusters in this project</h3>
+          <p class="sp-empty-body">A cluster needs at least three nodes before it reports ACTIVE.
+            Creating one does not touch any existing instance.</p>
+          <button class="sp-btn sp-btn-primary" type="button">Create cluster</button>
+        </div>
+
+        <article class="sp-card" aria-busy="true">
+          <div class="sp-card-head">
+            <div class="sp-card-title">
+              <p class="sp-skeleton" aria-hidden="true">&nbsp;</p>
+              <p class="sp-sr">Loading clusters</p>
+            </div>
+          </div>
+          <div class="sp-blocks">
+            <div class="sp-block"><div class="sp-k">Readiness</div><div class="sp-track" aria-hidden="true"><span></span><span></span><span></span></div></div>
+            <div class="sp-block"><div class="sp-k">Public UI</div><div class="sp-sub sp-skeleton">&nbsp;</div></div>
+            <div class="sp-block"><div class="sp-k">Discovery</div><div class="sp-sub sp-skeleton">&nbsp;</div></div>
+          </div>
+        </article>
+
+        <p class="sp-note sp-note-bad"><span class="sp-g" aria-hidden="true">!</span><span><b>Could
+          not load clusters.</b> The SPVM API answered 503. Nothing was changed. Retry, and if it
+          keeps failing check the SPVM API container on the controller.</span></p>
+
+        <p class="sp-note sp-note-info"><span class="sp-g" aria-hidden="true">i</span><span><b>Deletion
+          requested.</b> Request <span class="sp-mono">8c21f0a4-1d7e-4a66-9b3c-0f51c7a1ff04</span> is
+          in progress. The page does not resubmit it after a reload.</span></p>
+      </div>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="g-section" aria-labelledby="g-table">
+      <h2 class="g-label" id="g-table">Table</h2>
+      <p class="g-what">Identifiers and numbers stay intact: the wrapper scrolls sideways rather
+        than breaking a UUID mid-string, which is what the old percentage widths did. Last row
+        shows the empty state in place.</p>
+      <div class="sp-table-wrap">
+        <table class="sp-table">
+          <caption>Host resource budgets</caption>
+          <thead>
+            <tr><th scope="col">Host</th><th scope="col">Instance</th><th scope="col" class="sp-num">vCPU</th><th scope="col" class="sp-num">MiB reserved</th><th scope="col">Blocked because</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>host-a</td><td class="sp-id">b7c1d08f-3a64-42f8-9c17-5e9a0b4d2c10</td><td class="sp-num">16</td><td class="sp-num">131072</td><td class="sp-mute">—</td></tr>
+            <tr><td>host-b</td><td class="sp-id">9ad5e711-c0f2-4b8e-86d3-7c41f0b9e255</td><td class="sp-num">8</td><td class="sp-num">18446744073709551615</td><td>Placement reports no allocation candidate for the requested confidential flavor on this host.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="sp-table-wrap">
+        <table class="sp-table">
+          <caption>Host resource budgets — nothing reported</caption>
+          <thead>
+            <tr><th scope="col">Host</th><th scope="col">Instance</th><th scope="col" class="sp-num">vCPU</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="sp-table-empty" colspan="3">Placement reported no budgets for this project.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="g-section" aria-labelledby="g-form">
+      <h2 class="g-label" id="g-form">Form field</h2>
+      <p class="g-what">One field per row, label above, hint and error below, grouped into
+        fieldsets. The rules that used to sit under the form as five paragraphs are a
+        disclosure now.</p>
+      <form class="sp-fields">
+        <fieldset class="sp-fieldset">
+          <legend>Cluster</legend>
+          <div class="sp-fields">
+            <div class="sp-field">
+              <label for="g-name">Cluster name</label>
+              <input id="g-name" type="text" autocomplete="off" spellcheck="false" value="swarm-prod-02">
+              <p class="sp-hint">Lowercase letters, digits and hyphens. Used in the public
+                hostname, so it cannot be changed later.</p>
+            </div>
+            <div class="sp-field sp-field-bad">
+              <label for="g-nodes">Nodes</label>
+              <input id="g-nodes" type="number" value="2" aria-describedby="g-nodes-err">
+              <p class="sp-err" id="g-nodes-err">A cluster needs at least 3 nodes to report
+                ACTIVE.</p>
+            </div>
+            <div class="sp-field">
+              <label for="g-flavor">Flavor</label>
+              <select id="g-flavor">
+                <option>sp.confidential.16vcpu.128gb</option>
+                <option>sp.standard.8vcpu.32gb</option>
+              </select>
+              <p class="sp-hint">Only flavors the current project may launch are listed.</p>
+            </div>
+            <label class="sp-check"><input type="checkbox"><span>A root-approved retirement policy
+              exists for this cluster.</span></label>
+          </div>
+        </fieldset>
+        <div class="g-row">
+          <button class="sp-btn sp-btn-primary" type="button">Create cluster</button>
+          <button class="sp-btn sp-btn-ghost" type="button">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="g-section" aria-labelledby="g-more">
+      <h2 class="g-label" id="g-more">Disclosure</h2>
+      <p class="g-what">Rules and limits live behind this, not in body copy under the form.</p>
+      <div class="sp-card">
+        <details class="sp-more">
+          <summary>Rules and limits</summary>
+          <div class="sp-rules">
+            <div>
+              <h3 class="sp-rules-title">What ACTIVE means</h3>
+              <ul><li>At least 3 nodes Nova ACTIVE and SPVM READY</li><li>Not an application or
+                quorum check</li></ul>
+            </div>
+            <div>
+              <h3 class="sp-rules-title">Recovery</h3>
+              <ul><li>Always manual — nothing is restarted or replaced</li><li>A surplus-node
+                failure does not degrade a cluster that keeps its minimum</li></ul>
+            </div>
+            <div>
+              <h3 class="sp-rules-title">Deletion</h3>
+              <ul><li>Permanent; exact-name confirmation</li><li>DNS records are never removed by
+                OpenStack</li></ul>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="g-section" aria-labelledby="g-dialog">
+      <h2 class="g-label" id="g-dialog">Dialog</h2>
+      <p class="g-what">The destructive confirmation that replaces <code>window.prompt</code>.
+        Escape cancels; the confirm button stays disabled until the exact name is typed and the
+        policy is acknowledged. Cancel submits nothing.</p>
+      <div class="g-row">
+        <button class="sp-btn sp-btn-danger" type="button" data-sp-delete="swarm-staging-emea-frankfurt-confidential-inference-02">Delete cluster…</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="sp-rules">
+    <div>
+      <h2 class="sp-rules-title">About this page</h2>
+      <ul>
+        <li>Fixture data only. No real cluster, domain, host or address.</li>
+        <li>Test fixture — it is not part of the console image.</li>
+      </ul>
+    </div>
+  </footer>
+</div>
+
+<dialog class="sp-dialog" id="sp-delete-dialog" aria-labelledby="sp-delete-title">
+  <form class="sp-dialog-body" method="dialog">
+    <h2 class="sp-dialog-title" id="sp-delete-title">Delete <span id="sp-delete-name">cluster</span>?</h2>
+    <p>This is permanent. It is not Stop or Pause, and there is no undo.</p>
+    <ul>
+      <li><b>All cluster VMs and their encrypted data</b> are destroyed</li>
+      <li><b>Ingress routes</b> for the public UI are removed</li>
+      <li><b>DNS records are NOT deleted</b> — remove them with your DNS administrator</li>
+      <li>Shared networks, templates, images and flavors are preserved</li>
+    </ul>
+    <div class="sp-field">
+      <label for="sp-delete-confirm">Type the cluster name to confirm</label>
+      <input id="sp-delete-confirm" type="text" autocomplete="off" spellcheck="false">
+    </div>
+    <label class="sp-check"><input type="checkbox" id="sp-delete-policy"><span>A root-approved
+      retirement policy exists for this cluster.</span></label>
+    <div class="sp-dialog-acts">
+      <button class="sp-btn sp-btn-ghost" type="submit" value="cancel">Cancel</button>
+      <button class="sp-btn sp-btn-destroy" type="submit" value="delete" id="sp-delete-go" disabled>Delete permanently</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>
