@@ -553,24 +553,35 @@
 
   /* Whether the Delete button on a card is pressable.
    *
-   * `stored` is the request this browser already made and the server has not
-   * finished with — a network error, a 5xx or a REVIEW_REQUIRED leaves it in
-   * sessionStorage on purpose, so the operator can resume the *same* request
-   * after a reload instead of inventing a second one. While it is there the
-   * button must stay disabled, which is what the page this replaces did
-   * (`button.disabled = sessionStorage.getItem(key) !== null`).
+   * `stored` is a deletion request that is still in sessionStorage: a network
+   * error, a 5xx or a REVIEW_REQUIRED leaves it there on purpose, so the
+   * operator can resume the *same* request ID instead of inventing a second
+   * one. `attempted` is whether THIS page is the one that tried to send it.
    *
-   * Without that, the button comes back enabled after a failure and the next
-   * click goes straight to the POST — deleteCluster() resumes a stored
-   * request without reopening the dialog, so a destructive request would
-   * leave with no confirmation in front of it at all. The request ID would
-   * be the same one, so the server is not asked to delete twice; the problem
-   * is the missing confirmation, and it is enough to keep the button shut. */
+   * Both are needed, and the pair is the whole point:
+   *
+   *   stored && attempted   the page that just failed. Locked — because
+   *                         deleteCluster() resumes a stored request without
+   *                         reopening the dialog, so one more click here
+   *                         would send a destructive request with no
+   *                         confirmation in front of it at all.
+   *   stored && !attempted  a reload, which is exactly what the failure told
+   *                         the operator to do. Enabled — this click is the
+   *                         documented resume, and it is the only way back
+   *                         to that request ID. Locking here would strand
+   *                         the request for the life of the tab, and the
+   *                         only escape would be a new tab, which means a
+   *                         new ID: the one thing the request-ID rule
+   *                         exists to prevent.
+   *
+   * `attempted` lives in memory, never in storage, so a reload clears it on
+   * its own. That is what makes this the base page's behaviour: it disabled
+   * the button it had just clicked, and a reload built a fresh enabled one. */
   function deleteButtonDisabled(state) {
     const settings = state || {};
     return settings.inFlight === true
       || settings.pageStatus === 'stale'
-      || Boolean(settings.stored);
+      || (Boolean(settings.stored) && settings.attempted === true);
   }
 
   /* ======================================================================
@@ -639,6 +650,10 @@
   const logs = new Map();
   const deleting = new Set();
   const polling = new Set();
+  /* Clusters this page has tried to send a deletion for. Page-lifetime and
+   * deliberately not persisted: a reload must forget it, so the stored
+   * request becomes resumable again. See deleteButtonDisabled(). */
+  const attempted = new Set();
   /* Which clusters have their detail disclosure open. The list re-renders on
    * every refresh and on every 5s deletion poll, so without this the panel
    * would shut under the operator's pointer; and because the request log
@@ -820,6 +835,9 @@
       }));
     }
     deleting.add(cluster.id);
+    /* From here this page owns the attempt: whatever the POST does, the
+     * button stays shut until a reload. */
+    attempted.add(cluster.id);
     render();
     try {
       const response = await fetch(API.deletions, {
@@ -1353,6 +1371,7 @@
         inFlight: deleting.has(cluster.id),
         pageStatus: pageStatus(),
         stored: storedDeletion(cluster.id),
+        attempted: attempted.has(cluster.id),
       });
       acts.append(remove);
     }
@@ -1598,6 +1617,7 @@
     confirmDeletion,
     deleteCluster,
     expanded,
+    attempted,
     deletionProgress,
     publishCluster,
     render,

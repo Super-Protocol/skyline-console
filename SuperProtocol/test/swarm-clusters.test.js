@@ -110,6 +110,9 @@ let SPClusters;
 
 beforeEach(() => {
   SPClusters = load();
+  // Re-required per test, so the page-lifetime sets start empty — which is
+  // what a browser reload does to them.
+  SPClusters.attempted.clear();
   window.SPConsole = { pageStatus: 'current' };
   window.sessionStorage.clear();
   global.crypto = { randomUUID: () => '11111111-2222-3333-4444-555555555555' };
@@ -354,13 +357,20 @@ describe('delete gate', () => {
     expect(SPClusters.deleteGate({ ...base, inFlight: true })).toBe(false);
   });
 
-  it('locks the card button while this browser still holds a request', () => {
+  it('locks the card button only on the page that tried to send the request', () => {
     const stored = { request_id: 'rid', name: 'swarm-prod-01' };
-    expect(SPClusters.deleteButtonDisabled({})).toBe(false);
-    expect(SPClusters.deleteButtonDisabled({ stored })).toBe(true);
-    expect(SPClusters.deleteButtonDisabled({ stored: null })).toBe(false);
+    // The page that just failed: one more click would resume without a
+    // dialog, so it is shut.
+    expect(SPClusters.deleteButtonDisabled({ stored, attempted: true })).toBe(true);
+    // After a reload: this click IS the documented resume of that same
+    // request ID, and the only way back to it.
+    expect(SPClusters.deleteButtonDisabled({ stored, attempted: false })).toBe(false);
+    expect(SPClusters.deleteButtonDisabled({ stored })).toBe(false);
+    // An attempt with nothing left in storage locks nothing.
+    expect(SPClusters.deleteButtonDisabled({ stored: null, attempted: true })).toBe(false);
     expect(SPClusters.deleteButtonDisabled({ inFlight: true })).toBe(true);
     expect(SPClusters.deleteButtonDisabled({ pageStatus: 'stale' })).toBe(true);
+    expect(SPClusters.deleteButtonDisabled({})).toBe(false);
     expect(SPClusters.deleteButtonDisabled()).toBe(false);
   });
 
@@ -723,32 +733,51 @@ describe('empty, error and loading states', () => {
     expect(remove.disabled).toBe(false);
   });
 
-  it('locks the button on a card the server already reports a deletion for', async () => {
-    page();
-    window.sessionStorage.setItem('spvm.pendingClusterDeletion.c',
-      JSON.stringify({ request_id: 'rid' }));
-    const fetchMock = jest.fn((url) => Promise.resolve(
-      String(url).endsWith('/clusters')
-        ? {
+  it('lets a reloaded page resume the stored request — one POST, same ID, no dialog', async () => {
+    // The case the lock must not break: a POST failed with a network error,
+    // the server never recorded it, and the copy told the operator to
+    // reload. A fresh page has an empty `attempted` set, so the button comes
+    // back enabled and the click resumes that same request ID. Locking here
+    // would strand the request for the life of the tab, and the only escape
+    // would be a new tab — i.e. a new request ID, which is the one thing
+    // the request-ID rule exists to prevent.
+    const dialog = page();
+    const stored = {
+      cluster: 'c',
+      name: 'n',
+      request_id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+      dns_cleanup: 'external',
+    };
+    window.sessionStorage.setItem('spvm.pendingClusterDeletion.c', JSON.stringify(stored));
+    const posts = [];
+    const fetchMock = jest.fn((url, options) => {
+      if (String(url).endsWith('/clusters')) {
+        return Promise.resolve({
           ok: true,
-          json: () => Promise.resolve({
-            clusters: [cluster({
-              id: 'c',
-              name: 'n',
-              status: 'DELETE_REVIEW_REQUIRED',
-              deletion: { status: 'REVIEW_REQUIRED', phase: 'CLEANUP_REVIEW_REQUIRED' },
-            })],
-          }),
-        }
-        : { ok: true, json: () => Promise.resolve({}) },
-    ));
+          json: () => Promise.resolve({ clusters: [cluster({ id: 'c', name: 'n' })] }),
+        });
+      }
+      if (options && options.method === 'POST') posts.push(JSON.parse(options.body));
+      return Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({ status: 'RUNNING', phase: 'RETIRING' }),
+      });
+    });
     window.fetch = fetchMock;
     global.fetch = fetchMock;
+
     await SPClusters.refresh();
 
-    const remove = Array.from(document.querySelectorAll('#clusters button'))
+    const remove = () => Array.from(document.querySelectorAll('#clusters button'))
       .find((node) => node.textContent === SPClusters.COPY.deleteOpen);
-    expect(remove.disabled).toBe(true);
+    expect(remove().disabled).toBe(false);
+
+    await SPClusters.deleteCluster(cluster({ id: 'c', name: 'n' }));
+
+    expect(dialog.showModal).not.toHaveBeenCalled();
+    expect(posts).toEqual([stored]);
+    // Having now attempted it, this page locks the button like any other.
+    expect(remove().disabled).toBe(true);
   });
 
   it('shows the server\'s own publication phase, not only this build\'s paraphrase', async () => {
