@@ -1,0 +1,5 @@
+{
+  "status": "RUNNING",
+  "phase": "RETIRING",
+  "dns_cleanup": "external"
+}
