@@ -354,6 +354,25 @@ describe('delete gate', () => {
     expect(SPClusters.deleteGate({ ...base, inFlight: true })).toBe(false);
   });
 
+  it('locks the card button while this browser still holds a request', () => {
+    const stored = { request_id: 'rid', name: 'swarm-prod-01' };
+    expect(SPClusters.deleteButtonDisabled({})).toBe(false);
+    expect(SPClusters.deleteButtonDisabled({ stored })).toBe(true);
+    expect(SPClusters.deleteButtonDisabled({ stored: null })).toBe(false);
+    expect(SPClusters.deleteButtonDisabled({ inFlight: true })).toBe(true);
+    expect(SPClusters.deleteButtonDisabled({ pageStatus: 'stale' })).toBe(true);
+    expect(SPClusters.deleteButtonDisabled()).toBe(false);
+  });
+
+  it('reads a stored request, and treats unparsable storage as none', () => {
+    page();
+    expect(SPClusters.storedDeletion('c')).toBeNull();
+    window.sessionStorage.setItem('spvm.pendingClusterDeletion.c', '{"request_id":"rid"}');
+    expect(SPClusters.storedDeletion('c')).toEqual({ request_id: 'rid' });
+    window.sessionStorage.setItem('spvm.pendingClusterDeletion.c', 'not json');
+    expect(SPClusters.storedDeletion('c')).toBeNull();
+  });
+
   it('refuses when there is no cluster name to match against', () => {
     expect(SPClusters.deleteGate({ ...base, name: '', typed: '' })).toBe(false);
     expect(SPClusters.deleteGate({})).toBe(false);
@@ -642,6 +661,94 @@ describe('empty, error and loading states', () => {
     expect(card.querySelector('.sp-card-name').textContent).toContain(long);
     expect(card.querySelector('.sp-badge').textContent).toBe('A_STATUS_WE_DO_NOT_KNOW');
     expect(card.className).toContain('sp-card-unknown');
+  });
+
+  it('leaves the button disabled after a failed POST, so a second click cannot re-post', async () => {
+    // The failure keeps the request stored on purpose: the operator resumes
+    // that same request after a reload. Until then the button stays shut,
+    // because deleteCluster() resumes a stored request WITHOUT reopening the
+    // dialog — an enabled button would send a destructive request with no
+    // confirmation in front of it.
+    page();
+    const target = cluster({ id: 'c', name: 'n' });
+    const posts = [];
+    const fetchMock = jest.fn((url, options) => {
+      if (String(url).endsWith('/clusters')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ clusters: [target] }) });
+      }
+      posts.push(options && options.method);
+      return Promise.resolve({ ok: false, json: () => Promise.resolve({ error: 'Gateway timeout' }) });
+    });
+    window.fetch = fetchMock;
+    global.fetch = fetchMock;
+    await SPClusters.refresh();
+
+    const remove = () => Array.from(document.querySelectorAll('#clusters button'))
+      .find((node) => node.textContent === SPClusters.COPY.deleteOpen);
+    expect(remove().disabled).toBe(false);
+
+    const flow = SPClusters.deleteCluster(target);
+    answerDialog({ typed: 'n', policy: true, press: 'delete' });
+    await flow;
+
+    expect(posts.filter((method) => method === 'POST')).toHaveLength(1);
+    expect(window.sessionStorage.getItem('spvm.pendingClusterDeletion.c')).not.toBeNull();
+    expect(remove().disabled).toBe(true);
+
+    // And a click on it anyway must not reach the network a second time.
+    remove().click();
+    await Promise.resolve();
+    expect(posts.filter((method) => method === 'POST')).toHaveLength(1);
+  });
+
+  it('frees the button again once the server says the request was never accepted', async () => {
+    page();
+    const target = cluster({ id: 'c', name: 'n' });
+    const fetchMock = jest.fn((url) => Promise.resolve(
+      String(url).endsWith('/clusters')
+        ? { ok: true, json: () => Promise.resolve({ clusters: [target] }) }
+        : { ok: false, json: () => Promise.resolve({ request_accepted: false, error: 'Refused' }) },
+    ));
+    window.fetch = fetchMock;
+    global.fetch = fetchMock;
+    await SPClusters.refresh();
+
+    const flow = SPClusters.deleteCluster(target);
+    answerDialog({ typed: 'n', policy: true, press: 'delete' });
+    await flow;
+
+    expect(window.sessionStorage.getItem('spvm.pendingClusterDeletion.c')).toBeNull();
+    const remove = Array.from(document.querySelectorAll('#clusters button'))
+      .find((node) => node.textContent === SPClusters.COPY.deleteOpen);
+    expect(remove.disabled).toBe(false);
+  });
+
+  it('locks the button on a card the server already reports a deletion for', async () => {
+    page();
+    window.sessionStorage.setItem('spvm.pendingClusterDeletion.c',
+      JSON.stringify({ request_id: 'rid' }));
+    const fetchMock = jest.fn((url) => Promise.resolve(
+      String(url).endsWith('/clusters')
+        ? {
+          ok: true,
+          json: () => Promise.resolve({
+            clusters: [cluster({
+              id: 'c',
+              name: 'n',
+              status: 'DELETE_REVIEW_REQUIRED',
+              deletion: { status: 'REVIEW_REQUIRED', phase: 'CLEANUP_REVIEW_REQUIRED' },
+            })],
+          }),
+        }
+        : { ok: true, json: () => Promise.resolve({}) },
+    ));
+    window.fetch = fetchMock;
+    global.fetch = fetchMock;
+    await SPClusters.refresh();
+
+    const remove = Array.from(document.querySelectorAll('#clusters button'))
+      .find((node) => node.textContent === SPClusters.COPY.deleteOpen);
+    expect(remove.disabled).toBe(true);
   });
 
   it('shows the server\'s own publication phase, not only this build\'s paraphrase', async () => {

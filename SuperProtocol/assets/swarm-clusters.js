@@ -551,6 +551,28 @@
     return typeof settings.typed === 'string' && settings.typed === name;
   }
 
+  /* Whether the Delete button on a card is pressable.
+   *
+   * `stored` is the request this browser already made and the server has not
+   * finished with — a network error, a 5xx or a REVIEW_REQUIRED leaves it in
+   * sessionStorage on purpose, so the operator can resume the *same* request
+   * after a reload instead of inventing a second one. While it is there the
+   * button must stay disabled, which is what the page this replaces did
+   * (`button.disabled = sessionStorage.getItem(key) !== null`).
+   *
+   * Without that, the button comes back enabled after a failure and the next
+   * click goes straight to the POST — deleteCluster() resumes a stored
+   * request without reopening the dialog, so a destructive request would
+   * leave with no confirmation in front of it at all. The request ID would
+   * be the same one, so the server is not asked to delete twice; the problem
+   * is the missing confirmation, and it is enough to keep the button shut. */
+  function deleteButtonDisabled(state) {
+    const settings = state || {};
+    return settings.inFlight === true
+      || settings.pageStatus === 'stale'
+      || Boolean(settings.stored);
+  }
+
   /* ======================================================================
    * The request log
    * ======================================================================
@@ -625,6 +647,16 @@
   const expanded = new Set();
 
   const pageStatus = () => (window.SPConsole ? window.SPConsole.pageStatus : null);
+
+  /* The deletion request this browser has already made for a cluster, or null.
+   * Unparsable storage counts as none rather than throwing in a render. */
+  function storedDeletion(cluster) {
+    try {
+      return JSON.parse(sessionStorage.getItem(STORE.deletion(cluster)) || 'null');
+    } catch (_) {
+      return null;
+    }
+  }
   const logOf = (cluster) => logs.get(cluster) || [];
   const record = (cluster, entry) => {
     logs.set(cluster, appendEvent(logOf(cluster), entry));
@@ -720,13 +752,15 @@
     input.value = '';
     policy.checked = false;
 
+    const gate = () => deleteGate({
+      typed: input.value,
+      name: cluster.name,
+      policy: policy.checked,
+      pageStatus: pageStatus(),
+      inFlight: deleting.has(cluster.id),
+    });
     const sync = () => {
-      go.disabled = !deleteGate({
-        typed: input.value,
-        name: cluster.name,
-        policy: policy.checked,
-        pageStatus: pageStatus(),
-      });
+      go.disabled = !gate();
     };
     sync();
 
@@ -737,14 +771,9 @@
         dialog.removeEventListener('close', onClose);
         /* Read the gate once more at the moment of submission rather than
          * trusting the button's disabled state: that is the invariant, and
-         * it holds even if something re-enabled the button. */
-        const accepted = dialog.returnValue === 'delete' && deleteGate({
-          typed: input.value,
-          name: cluster.name,
-          policy: policy.checked,
-          pageStatus: pageStatus(),
-        });
-        resolve(accepted ? input.value : null);
+         * it holds even if something re-enabled the button, or a request for
+         * this cluster started while the dialog was open. */
+        resolve(dialog.returnValue === 'delete' && gate() ? input.value : null);
       };
       const onClose = () => done();
       input.addEventListener('input', sync);
@@ -767,12 +796,7 @@
       return;
     }
     const key = STORE.deletion(cluster.id);
-    let request;
-    try {
-      request = JSON.parse(sessionStorage.getItem(key) || 'null');
-    } catch (_) {
-      return;
-    }
+    let request = storedDeletion(cluster.id);
     if (!request) {
       const typed = await confirmDeletion(cluster);
       if (typed === null) {
@@ -1315,13 +1339,21 @@
       acts.append(add);
     }
     if (cluster.can_publish) {
+      /* Deliberately not given the Delete button's stored-request lock. A
+       * publish request that is already stored makes the next click *inspect*
+       * it (publishCluster returns after the GET), never post a second one —
+       * so a button rebuilt enabled costs a status read, not a write. */
       const publish = button(COPY.publish, 'sp-btn sp-btn-sm', () => publishCluster(cluster, publish));
       acts.append(publish);
     }
     if (cluster.can_delete) {
       const remove = button(COPY.deleteOpen, 'sp-btn sp-btn-sm sp-btn-danger',
         () => deleteCluster(cluster));
-      remove.disabled = deleting.has(cluster.id) || pageStatus() === 'stale';
+      remove.disabled = deleteButtonDisabled({
+        inFlight: deleting.has(cluster.id),
+        pageStatus: pageStatus(),
+        stored: storedDeletion(cluster.id),
+      });
       acts.append(remove);
     }
     if (acts.childElementCount) head.append(acts);
@@ -1447,12 +1479,7 @@
           sessionStorage.removeItem(key);
         }
         if (!cluster.deletion) return;
-        let requestId = null;
-        try {
-          requestId = (JSON.parse(sessionStorage.getItem(key) || 'null') || {}).request_id || null;
-        } catch (_) {
-          requestId = null;
-        }
+        const requestId = (storedDeletion(cluster.id) || {}).request_id || null;
         logs.set(cluster.id, appendEvent(logOf(cluster.id),
           deletionEvent(cluster.deletion, requestId)));
         expanded.add(cluster.id);
@@ -1561,6 +1588,8 @@
     publicationLabel,
     discoveryState,
     deleteGate,
+    deleteButtonDisabled,
+    storedDeletion,
     appendEvent,
     event,
     deletionEvent,
