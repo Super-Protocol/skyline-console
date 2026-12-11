@@ -30,6 +30,8 @@ jobs:
           python3 -m py_compile SuperProtocol/build/*.py
           node --check SuperProtocol/build/assemble-static.js
           git diff --check
+      - name: Unit tests for the release scripts
+        run: python3 -m unittest discover -s SuperProtocol/build/tests -t SuperProtocol/build/tests
       - name: Check the standalone console assets parse
         run: |
           for script in SuperProtocol/assets/*.js SuperProtocol/test/fixtures/*.js SuperProtocol/test/helpers/*.js; do
