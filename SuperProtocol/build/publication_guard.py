@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 import re
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode, urljoin
+from urllib.parse import urlencode, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 import tomllib
 
@@ -62,12 +62,36 @@ def api(component, method, path, *, data=None):
                    token=token, data=data)
 
 
+GITHUB_API = 'https://api.github.com/'
+
+
+def same_endpoint(first, following):
+    """One collection, which api.github.com may name by repository id.
+
+    GitHub returns its own next links for /repos/<owner>/<repo>/<tail> as
+    /repositories/<id>/<tail>, the numeric form of the same collection, so a
+    plain prefix test rejects GitHub's own pagination as soon as a second page
+    exists. Scheme, host and resource must still match exactly: a next link to
+    another host or another resource is refused, and the bearer token is never
+    carried anywhere it was not meant for.
+    """
+    start, nxt = urlsplit(first), urlsplit(following)
+    if (nxt.scheme != start.scheme or nxt.netloc != start.netloc
+            or nxt.username or nxt.password):
+        return False
+    if nxt.path == start.path:
+        return True
+    tail = re.fullmatch(r'/repos/[^/]+/[^/]+(/.+)', start.path)
+    return bool(first.startswith(GITHUB_API) and tail
+                and re.fullmatch(r'/repositories/[0-9]+' + re.escape(tail[1]), nxt.path))
+
+
 def paginated(url, *, token=None):
     """Bounded pagination with same-endpoint next links; never forward credentials."""
-    prefix = url.split('?', 1)[0] + '?'
+    first = url
     seen = set()
     for _ in range(1000):
-        if url in seen or not url.startswith(prefix):
+        if url in seen or not same_endpoint(first, url):
             raise PublicationError('Unsafe or cyclic publication pagination; no publication allowed.')
         seen.add(url)
         body, headers = request('GET', url, token=token)
