@@ -43,7 +43,8 @@
    * ====================================================================== */
 
   const API = {
-    clusters: '/spvm-api/v1/clusters',
+    clusters: '/spvm-api/v1/clusters?view=summary',
+    cluster: (id) => '/spvm-api/v1/clusters/' + encodeURIComponent(id),
     deletions: '/spvm-api/v1/cluster-deletions',
     deletion: (cluster) => '/spvm-api/v1/cluster-deletions/' + encodeURIComponent(cluster),
     ui: (cluster) => '/spvm-api/v1/cluster-ui/' + encodeURIComponent(cluster),
@@ -125,6 +126,12 @@
     nodeUnknownHost: 'UNKNOWN',
 
     diagnostics: 'Diagnostics, request log and nodes',
+    detailsLoading: 'Loading cluster details…',
+    detailsUnavailable: 'Cluster details could not be loaded.',
+    detailsTimeout: 'Cluster details timed out. Retry to check this cluster.',
+    listTimeout: 'The cluster list timed out. Retry to reload it.',
+    signIn: 'Sign in to Skyline and retry.',
+    publicationInDetails: 'See cluster details',
     logTitle: 'Request log',
     logEmpty: 'No request has been made from this browser for this cluster.',
     logNote: 'Times are when this browser observed the phase, not server timestamps.',
@@ -166,7 +173,6 @@
       'Nothing managed by SPVM was found in the project you are signed in to. '
       + 'If you expected a cluster here, check the project selector in Skyline first.',
     errorTitle: 'Clusters could not be loaded',
-    errorBody: (reason) => `${reason} Sign in to Skyline and retry.`,
     retry: 'Retry',
 
     staleRefused:
@@ -419,7 +425,7 @@
   function matches(cluster, query) {
     const needle = String(query || '').trim().toLowerCase();
     if (!needle) return true;
-    return [cluster.name, cluster.id, cluster.url]
+    return [cluster.name, cluster.id, cluster.domain, cluster.url]
       .some((value) => typeof value === 'string' && value.toLowerCase().includes(needle));
   }
 
@@ -648,6 +654,7 @@
   let phase = 'loading';
   let failure = null;
   const logs = new Map();
+  const clusterDetails = new Map();
   const deleting = new Set();
   const polling = new Set();
   /* Clusters this page has tried to send a deletion for. Page-lifetime and
@@ -660,6 +667,63 @@
    * lives inside it, a refused request would land somewhere nobody is
    * looking. Recording an event therefore opens the panel that holds it. */
   const expanded = new Set();
+
+  const hasDetails = (cluster) => Object.prototype.hasOwnProperty.call(cluster, 'diagnostics');
+
+  async function getClusterData(url, unavailable, timeout) {
+    const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+    if (response.status === 401) throw new Error(COPY.signIn);
+    if (response.status === 504) throw new Error(timeout);
+    let value;
+    try {
+      value = await response.json();
+    } catch (error) {
+      throw new Error(unavailable);
+    }
+    if (!response.ok || !value) throw new Error(value?.error || unavailable);
+    return value;
+  }
+
+  function resumeDeletion(cluster) {
+    if (!cluster.deletion) return;
+    if (cluster.deletion.status === 'SUCCEEDED') sessionStorage.removeItem(STORE.deletion(cluster.id));
+    const requestId = (storedDeletion(cluster.id) || {}).request_id || null;
+    logs.set(cluster.id, appendEvent(logOf(cluster.id), deletionEvent(cluster.deletion, requestId)));
+    if (['QUEUED', 'RUNNING'].includes(cluster.deletion.status)) {
+      deletionProgress(cluster.id, requestId).catch((error) => {
+        record(cluster.id, event({ tone: 'bad', lead: error.message, requestId }));
+      });
+    }
+  }
+
+  async function loadClusterDetails(cluster, retry = false) {
+    const existing = clusterDetails.get(cluster.id);
+    if (hasDetails(cluster) || (existing && !(retry && existing.error))) return;
+    const entry = {};
+    clusterDetails.set(cluster.id, entry);
+    const rerender = () => {
+      const current = byId('sp-cluster-' + cluster.id);
+      if (!current) return;
+      const restoreFocus = current.contains(document.activeElement);
+      const next = renderCard(cluster);
+      current.replaceWith(next);
+      if (restoreFocus) next.querySelector('summary').focus();
+    };
+    if (retry) rerender();
+    try {
+      const value = await getClusterData(API.cluster(cluster.id), COPY.detailsUnavailable, COPY.detailsTimeout);
+      if (clusterDetails.get(cluster.id) !== entry) return;
+      if (value.cluster?.id !== cluster.id || !hasDetails(value.cluster)) {
+        throw new Error(COPY.detailsUnavailable);
+      }
+      entry.cluster = value.cluster;
+      resumeDeletion(value.cluster);
+    } catch (error) {
+      if (clusterDetails.get(cluster.id) !== entry) return;
+      entry.error = error.message || COPY.detailsUnavailable;
+    }
+    rerender();
+  }
 
   const pageStatus = () => (window.SPConsole ? window.SPConsole.pageStatus : null);
 
@@ -998,8 +1062,10 @@
         counts.attention ? 'warn' : null),
       tile(COPY.statNotReady, counts.notReady, COPY.statNotReadyNote(counts.notReady),
         counts.notReady ? 'warn' : null),
-      tile(COPY.statPublished, counts.published, COPY.statPublishedNote(counts.publishing),
-        counts.published ? 'ok' : null),
+      list.every(hasDetails)
+        ? tile(COPY.statPublished, counts.published, COPY.statPublishedNote(counts.publishing),
+          counts.published ? 'ok' : null)
+        : tile(COPY.statPublished, '—', COPY.publicationInDetails),
     ]);
     node.hidden = false;
   }
@@ -1067,9 +1133,9 @@
      * paraphrase of it — the same shape the discovery block uses. */
     const publicationValue = url
       ? link(COPY.openUi(url.hostname), url.href, true)
-      : publication.phase || publication.label;
+      : publication.phase || (hasDetails(cluster) ? publication.label : COPY.publicationInDetails);
     if (url) publicationValue.className = 'sp-link-ext';
-    const publicationNote = [publication.note, url ? null : publication.label]
+    const publicationNote = [publication.note, url || !hasDetails(cluster) ? null : publication.label]
       .filter(Boolean).join(' ');
     blocks.append(keyValue(COPY.blockPublicUi, publicationValue, publicationNote || null));
 
@@ -1265,10 +1331,25 @@
     const details = element('details', 'sp-more');
     details.open = expanded.has(cluster.id);
     details.addEventListener('toggle', () => {
-      if (details.open) expanded.add(cluster.id);
-      else expanded.delete(cluster.id);
+      if (!details.isConnected) return;
+      if (details.open) {
+        expanded.add(cluster.id);
+        loadClusterDetails(cluster);
+      } else {
+        expanded.delete(cluster.id);
+      }
     });
     details.append(element('summary', null, COPY.diagnostics));
+    if (!hasDetails(cluster)) {
+      const error = clusterDetails.get(cluster.id)?.error;
+      const message = element('p', 'sp-note sp-note-info', error || COPY.detailsLoading);
+      message.setAttribute('role', 'status');
+      details.append(message);
+      if (error) details.append(button(COPY.retry, 'sp-btn sp-btn-sm',
+        () => loadClusterDetails(cluster, true)));
+      details.append(renderLog(cluster));
+      return details;
+    }
     const body = element('div', 'sp-rules');
 
     if (diagnostics) {
@@ -1334,10 +1415,12 @@
     return details;
   }
 
-  function renderCard(cluster) {
+  function renderCard(summary) {
+    const cluster = clusterDetails.get(summary.id)?.cluster || summary;
     const state = clusterState(cluster);
     const rail = { ok: '', bad: ' sp-card-bad', warn: ' sp-card-warn', busy: ' sp-card-busy', unknown: ' sp-card-unknown' };
     const card = element('article', `sp-card${rail[state.tone] || ''}`);
+    card.id = 'sp-cluster-' + cluster.id;
 
     const head = element('div', 'sp-card-head');
     const title = element('div', 'sp-card-title');
@@ -1382,7 +1465,7 @@
     const note = renderStateNote(state) || renderConcern(state);
     if (note) card.append(note);
 
-    if (!cluster.can_add_node && !(state.concern && state.concern.key === 'addition-blocked')) {
+    if (cluster.can_add_node === false && !(state.concern && state.concern.key === 'addition-blocked')) {
       const why = element('p', 'sp-note sp-note-info');
       const glyph = element('span', 'sp-g', 'i');
       glyph.setAttribute('aria-hidden', 'true');
@@ -1452,7 +1535,7 @@
       if (summaryHost) summaryHost.hidden = true;
       fill(host, [renderEmpty(
         COPY.errorTitle,
-        COPY.errorBody(failure),
+        failure,
         button(COPY.retry, 'sp-btn sp-btn-primary', refresh),
       )]);
       return;
@@ -1485,37 +1568,21 @@
     const control = byId('refresh');
     if (control) control.disabled = true;
     try {
-      const response = await fetch(API.clusters, { credentials: 'same-origin', cache: 'no-store' });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Unable to load clusters');
-      clusters = Array.isArray(result.clusters) ? result.clusters : [];
+      const result = await getClusterData(API.clusters, COPY.errorTitle, COPY.listTimeout);
+      if (!Array.isArray(result.clusters)) throw new Error(COPY.errorTitle);
+      clusterDetails.clear();
+      clusters = result.clusters;
       phase = 'ready';
       failure = null;
-      render();
       clusters.forEach((cluster) => {
-        const key = STORE.deletion(cluster.id);
-        if (cluster.deletion && cluster.deletion.status === 'SUCCEEDED') {
-          sessionStorage.removeItem(key);
-        }
-        if (!cluster.deletion) return;
-        const requestId = (storedDeletion(cluster.id) || {}).request_id || null;
-        logs.set(cluster.id, appendEvent(logOf(cluster.id),
-          deletionEvent(cluster.deletion, requestId)));
-        expanded.add(cluster.id);
-        if (['QUEUED', 'RUNNING'].includes(cluster.deletion.status)) {
-          /* GET-only polling after a reload. A deletion request is never
-           * created here — only the one the operator already made is
-           * followed. */
-          deletionProgress(cluster.id, requestId).catch((error) => {
-            record(cluster.id, event({ tone: 'bad', lead: error.message, requestId }));
-          });
-        }
+        if (cluster.deletion && hasDetails(cluster)) expanded.add(cluster.id);
+        resumeDeletion(cluster);
       });
       render();
     } catch (error) {
       clusters = [];
       phase = 'error';
-      failure = error.message + '.';
+      failure = error.message || COPY.errorTitle;
       render();
     } finally {
       if (control) control.disabled = false;
