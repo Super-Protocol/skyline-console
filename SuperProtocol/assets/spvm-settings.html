@@ -1,79 +1,107 @@
 <!doctype html>
-<html lang="en"><head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>General settings — OpenStack</title>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="sp-page" content="spvm-settings/1">
+  <title>General settings — Super Protocol</title>
   <link rel="icon" href="/superprotocol-logo.jpg">
-  <link rel="stylesheet" href="/spvm-host-budgets.css">
-  <script src="/spvm-project.js?v=swarm-project-v1" defer></script>
+  <link rel="stylesheet" href="/sp-console.css">
+  <script src="/sp-shell.js" defer></script>
   <script src="/spvm-resource-requests.js" defer></script>
   <script src="/spvm-settings.js" defer></script>
   <script src="/spvm-publication-settings.js" defer></script>
   <script src="/spvm-ingress-operations.js" defer></script>
-</head><body><main>
-  <nav><a href="/compute/hypervisors-admin">← Hypervisors</a> · <a href="/spvm-host-budgets.html">Host resources</a> · <a href="/swarm-releases.html">SPVM releases</a></nav>
-  <h1>General settings</h1>
-  <p>Administrator-only settings for this OpenStack deployment.</p>
-  <section class="host-card">
-    <h2>Debug images</h2>
-    <p>Allow registration and new launches of debug images on all currently enrolled computes.
-      TDX / SEV-SNP mode, resources and scheduling state are not changed. Running VMs are not stopped or restarted.</p>
-    <p class="host-notice">Debug builds may expose diagnostic access. Use only in a trusted test environment;
-      this setting does not open network ports. Debug cannot be forbidden while a non-CC debug-only compute is enrolled.</p>
-    <form id="settings-form">
-      <fieldset id="settings-fields" disabled>
-        <label class="check-field"><input id="allow-debug" type="checkbox"> Allow debug images</label>
-        <div class="edit-actions"><button class="button" type="submit">Review and apply</button></div>
-      </fieldset>
-    </form>
-    <p id="blockers" class="host-notice" hidden></p>
-    <div id="hosts"></div>
-    <p id="status" role="status" aria-live="polite">Loading settings…</p>
-  </section>
-  <section class="host-card" id="publication-settings">
-    <h2>Swarm UI publication</h2>
-    <p>Configure once before creating public Swarm clusters. Swarm retains DNS credentials and manages DNS records and certificates.
-      OpenStack applies HTTP and TLS-SNI routes to the managed ingress hosts. Configure public DNS separately.</p>
-    <form id="publication-form"><fieldset id="publication-fields" disabled>
-      <label class="check-field"><input id="publication-enabled" type="checkbox"> Allow new public UI publications</label>
-      <label class="field">Allowed domain suffixes<input id="publication-domain" required maxlength="8192" aria-describedby="publication-domain-help" placeholder="swarm.example.org; example.net — or *"></label>
-      <p id="publication-domain-help">Separate zones with ; (up to 32). Use * alone to allow any domain: this disables the domain-zone restriction,
-        not DNS, approved ingress address or trusted HTTPS checks. Wildcard patterns such as *.example.org are not supported.</p>
-      <label class="field">Public ingress IPv4 addresses<input id="publication-addresses" required placeholder="Comma-separated addresses of ingress, VIP or external L4 load balancer"></label>
-      <label class="field">Managed ingress<select id="publication-ingress" required></select></label>
-      <p id="publication-bind"></p>
-      <section id="publication-replicas" hidden>
-        <h3>Ingress replicas</h3>
-        <ul id="publication-replica-list"></ul>
-      </section>
-      <p>Publish the approved IPv4 addresses through your DNS provider. Each endpoint preserves HTTP Host and TLS SNI.
-        Disabling new publication keeps existing routes.</p>
-      <div class="edit-actions"><button class="button" type="submit">Review and apply publication settings</button></div>
-    </fieldset></form>
-    <p id="publication-status" role="status" aria-live="polite">Loading publication settings…</p>
-    <button id="publication-refresh" class="button secondary" type="button">Refresh publication settings</button>
-    <section aria-labelledby="ingress-management-title">
-      <h3 id="ingress-management-title">Manage ingress replicas</h3>
-      <details id="ingress-add-panel" class="edit-panel" hidden>
-        <summary>Add ingress replica</summary>
-        <form id="ingress-add-form"><fieldset id="ingress-add-fields" disabled>
-          <label class="field">Compute host<select id="ingress-add-host" required></select></label>
-          <label class="field">Local bind IPv4<input id="ingress-bind-ip" maxlength="15" required></label>
-          <label class="field">Public IPv4<input id="ingress-public-ip" maxlength="15" required></label>
-          <p>Ports 80 and 443 must be reachable on the public IP. Add the IP to DNS after verification succeeds.</p>
-          <button class="button" type="submit">Review and add replica</button>
-        </fieldset></form>
-      </details>
-      <details id="ingress-remove-panel" class="edit-panel" hidden>
-        <summary>Remove ingress replica</summary>
-        <form id="ingress-remove-form"><fieldset id="ingress-remove-fields" disabled>
-          <label class="field">Ingress replica<select id="ingress-remove-host" required></select></label>
-          <label class="check-field"><input id="ingress-dns-withdrawn" type="checkbox" required> I removed this IP from public DNS and allowed cached answers to expire</label>
-          <button class="button" type="submit">Review and remove replica</button>
-        </fieldset></form>
-      </details>
-      <p id="ingress-operation-status" role="status" aria-live="polite">Loading ingress management…</p>
-      <button id="ingress-operation-refresh" class="button secondary" type="button">Refresh ingress replicas</button>
+</head>
+<body>
+<div class="sp-shell">
+  <header id="sp-shell" data-section="settings"></header>
+  <main>
+    <div class="sp-head">
+      <div>
+        <h1 class="sp-title">General settings</h1>
+        <p class="sp-lede">Administrator-only settings for this OpenStack deployment.</p>
+      </div>
+      <div class="sp-acts">
+        <a class="sp-btn sp-btn-ghost" href="/compute/hypervisors-admin">Hypervisors</a>
+      </div>
+    </div>
+
+    <section class="sp-card sp-card-body">
+      <h2 class="sp-title-2">Debug images</h2>
+      <p class="sp-hint">Allow registration and new launches of debug images on all currently enrolled computes.
+        TDX / SEV-SNP mode, resources and scheduling state are not changed. Running VMs are not stopped or restarted.</p>
+      <p class="sp-hint">Debug builds may expose diagnostic access. Use only in a trusted test environment;
+        this setting does not open network ports. Debug cannot be forbidden while a non-CC debug-only compute is enrolled.</p>
+      <form id="settings-form">
+        <fieldset class="sp-group" id="settings-fields" disabled>
+          <label class="sp-check"><input id="allow-debug" type="checkbox"> Allow debug images</label>
+          <div class="sp-acts"><button class="sp-btn sp-btn-primary" type="submit">Review and apply</button></div>
+        </fieldset>
+      </form>
+      <p id="blockers" class="sp-hint" hidden></p>
+      <div id="hosts"></div>
+      <p id="status" class="sp-status" role="status">Loading settings…</p>
+      <div class="sp-acts"><button id="refresh" class="sp-btn" type="button">Refresh debug settings</button></div>
     </section>
-  </section>
-  <button id="refresh" class="button secondary" type="button">Refresh debug settings</button>
-</main></body></html>
+    <section class="sp-card sp-card-body sp-band" id="publication-settings">
+      <h2 class="sp-title-2">Swarm UI publication</h2>
+      <p class="sp-hint">Configure once before creating public Swarm clusters. Swarm retains DNS credentials and manages DNS records and certificates.
+        OpenStack applies HTTP and TLS-SNI routes to the managed ingress hosts. Configure public DNS separately.</p>
+      <form id="publication-form"><fieldset class="sp-group" id="publication-fields" disabled>
+        <label class="sp-check"><input id="publication-enabled" type="checkbox"> Allow new public UI publications</label>
+        <label class="sp-field"><span>Allowed domain suffixes</span><input id="publication-domain" required maxlength="8192" aria-describedby="publication-domain-help" placeholder="swarm.example.org; example.net — or *"></label>
+        <p class="sp-hint" id="publication-domain-help">Separate zones with ; (up to 32). Use * alone to allow any domain: this disables the domain-zone restriction,
+          not DNS, approved ingress address or trusted HTTPS checks. Wildcard patterns such as *.example.org are not supported.</p>
+        <label class="sp-field"><span>Public ingress IPv4 addresses</span><input id="publication-addresses" required placeholder="Comma-separated addresses of ingress, VIP or external L4 load balancer"></label>
+        <label class="sp-field"><span>Managed ingress</span><select id="publication-ingress" required></select></label>
+        <p class="sp-hint" id="publication-bind"></p>
+        <section class="sp-sect" id="publication-replicas" hidden>
+          <h3 class="sp-title-2">Ingress replicas</h3>
+          <ul class="sp-items" id="publication-replica-list"></ul>
+        </section>
+        <p class="sp-hint">Publish the approved IPv4 addresses through your DNS provider. Each endpoint preserves HTTP Host and TLS SNI.
+          Disabling new publication keeps existing routes.</p>
+        <div class="sp-acts"><button class="sp-btn sp-btn-primary" type="submit">Review and apply publication settings</button></div>
+      </fieldset></form>
+      <p id="publication-status" class="sp-status" role="status">Loading publication settings…</p>
+      <div class="sp-acts"><button id="publication-refresh" class="sp-btn" type="button">Refresh publication settings</button></div>
+      <section class="sp-sect" aria-labelledby="ingress-management-title">
+        <h3 class="sp-title-2" id="ingress-management-title">Manage ingress replicas</h3>
+        <details id="ingress-add-panel" class="sp-more sp-policy" hidden>
+          <summary>Add ingress replica</summary>
+          <form id="ingress-add-form" class="sp-card-body"><fieldset class="sp-group" id="ingress-add-fields" disabled>
+            <label class="sp-field"><span>Compute host</span><select id="ingress-add-host" required></select></label>
+            <label class="sp-field"><span>Local bind IPv4</span><input id="ingress-bind-ip" maxlength="15" required></label>
+            <label class="sp-field"><span>Public IPv4</span><input id="ingress-public-ip" maxlength="15" required></label>
+            <p class="sp-hint">Ports 80 and 443 must be reachable on the public IP. Add the IP to DNS after verification succeeds.</p>
+            <button class="sp-btn sp-btn-primary" type="submit">Review and add replica</button>
+          </fieldset></form>
+        </details>
+        <details id="ingress-remove-panel" class="sp-more sp-policy" hidden>
+          <summary>Remove ingress replica</summary>
+          <form id="ingress-remove-form" class="sp-card-body"><fieldset class="sp-group" id="ingress-remove-fields" disabled>
+            <label class="sp-field"><span>Ingress replica</span><select id="ingress-remove-host" required></select></label>
+            <label class="sp-check"><input id="ingress-dns-withdrawn" type="checkbox" required> I removed this IP from public DNS and allowed cached answers to expire</label>
+            <button class="sp-btn sp-btn-primary" type="submit">Review and remove replica</button>
+          </fieldset></form>
+        </details>
+        <p id="ingress-operation-status" class="sp-status" role="status">Loading ingress management…</p>
+        <div class="sp-acts"><button id="ingress-operation-refresh" class="sp-btn" type="button">Refresh ingress replicas</button></div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="sp-confirm" class="sp-dialog" aria-labelledby="sp-confirm-title">
+    <div class="sp-dialog-body">
+      <h2 class="sp-dialog-title" id="sp-confirm-title"></h2>
+      <div class="sp-dialog-copy"></div>
+      <div class="sp-dialog-acts">
+        <button type="button" class="sp-btn sp-dialog-cancel">Cancel</button>
+        <button type="button" class="sp-btn sp-btn-primary sp-dialog-accept">Confirm</button>
+      </div>
+    </div>
+  </dialog>
+</div>
+</body>
+</html>

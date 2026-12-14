@@ -1722,6 +1722,14 @@ details.sp-card[open] > summary.sp-card-head {
   overflow-wrap: anywhere;
 }
 
+.sp-status-multiline {
+  white-space: pre-wrap;
+}
+
+.sp-table .gpu-profile-unavailable {
+  color: var(--sp-warn);
+}
+
 .sp-status:empty {
   display: none;
 }

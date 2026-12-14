@@ -80,12 +80,9 @@
     groups: { all: 'All', attention: 'Needs attention', busy: 'In progress', healthy: 'Healthy' },
 
     statClusters: 'Clusters',
-    statClustersNone: 'none yet',
     statClustersNote: (n) => (n ? `${n} need${n === 1 ? 's' : ''} attention` : 'all settled'),
     statNotReady: 'Nodes not ready',
-    statNotReadyNote: (n) => (n ? 'recovery is manual' : 'none reported'),
-    statPublished: 'Public UIs ready',
-    statPublishedNote: (n) => (n ? `${n} in progress` : 'none in progress'),
+    statNotReadyNote: (n) => (n ? 'check cluster readiness' : 'none reported'),
 
     countShown: (shown, total) => `${shown} of ${total} shown.`,
     countNone: 'No clusters match this filter.',
@@ -113,7 +110,7 @@
     copyFailed: 'Copying is unavailable in this browser; select the value instead.',
 
     addNode: 'Add node',
-    addNodeBlocked: 'Node addition blocked — see diagnostics below.',
+    addNodeBlocked: 'Node addition blocked — see Details.',
     addNodeUnavailable: 'Node addition unavailable — enrollment and readiness are required.',
     publish: 'Publish UI',
     publishChecking: 'Checking the existing request…',
@@ -125,13 +122,12 @@
     nodeNoHost: 'host not reported',
     nodeUnknownHost: 'UNKNOWN',
 
-    diagnostics: 'Diagnostics, request log and nodes',
+    diagnostics: 'Details',
     detailsLoading: 'Loading cluster details…',
     detailsUnavailable: 'Cluster details could not be loaded.',
     detailsTimeout: 'Cluster details timed out. Retry to check this cluster.',
     listTimeout: 'The cluster list timed out. Retry to reload it.',
     signIn: 'Sign in to Skyline and retry.',
-    publicationInDetails: 'See cluster details',
     logTitle: 'Request log',
     logEmpty: 'No request has been made from this browser for this cluster.',
     logNote: 'Times are when this browser observed the phase, not server timestamps.',
@@ -305,7 +301,7 @@
     DEGRADED: {
       group: 'attention',
       tone: 'bad',
-      reason: 'Fewer nodes are ready than the minimum. Recovery is manual.',
+      reason: 'Fewer nodes are ready than the minimum.',
     },
     DELETED: {
       group: 'attention',
@@ -334,17 +330,13 @@
     {
       key: 'node-issue',
       holds: (cluster) => nodesOf(cluster).some((node) => node.issue),
-      lead: 'A node needs attention; recovery is manual.',
-      body:
-        'Nothing is restarted, replaced or deleted automatically. Inspect the failed node '
-        + 'and its host, then add a replacement node when you are ready.',
       tone: 'warn',
     },
     {
       key: 'addition-blocked',
       holds: (cluster) => blockersOf(cluster).length > 0,
       lead: 'Node addition is blocked.',
-      body: 'The read-only precheck refused. The blockers are listed in the diagnostics below.',
+      body: 'The read-only precheck refused. The blockers are listed under Details.',
       tone: 'warn',
     },
     {
@@ -1062,10 +1054,6 @@
         counts.attention ? 'warn' : null),
       tile(COPY.statNotReady, counts.notReady, COPY.statNotReadyNote(counts.notReady),
         counts.notReady ? 'warn' : null),
-      list.every(hasDetails)
-        ? tile(COPY.statPublished, counts.published, COPY.statPublishedNote(counts.publishing),
-          counts.published ? 'ok' : null)
-        : tile(COPY.statPublished, '—', COPY.publicationInDetails),
     ]);
     node.hidden = false;
   }
@@ -1125,19 +1113,59 @@
     readinessBlock.append(track);
     blocks.append(readinessBlock);
 
+    blocks.append(keyValue(COPY.blockState, state.label, state.reason));
+    return blocks;
+  }
+
+  function renderPublicUi(cluster) {
+    const blocks = element('div', 'sp-blocks');
     const publication = publicationState(cluster);
     const url = publication.phase === 'UI_READY' ? safeClusterUrl(cluster.url) : null;
-    /* The value is the server's own phase, or the published URL once there
-     * is one; this build's explanation of that phase goes underneath. The
-     * operator must be able to read the state the API reported, not only our
-     * paraphrase of it — the same shape the discovery block uses. */
-    const publicationValue = url
-      ? link(COPY.openUi(url.hostname), url.href, true)
-      : publication.phase || (hasDetails(cluster) ? publication.label : COPY.publicationInDetails);
-    if (url) publicationValue.className = 'sp-link-ext';
-    const publicationNote = [publication.note, url || !hasDetails(cluster) ? null : publication.label]
+    const value = url ? link(COPY.openUi(url.hostname), url.href, true)
+      : publication.phase || publication.label;
+    if (url) value.className = 'sp-link-ext';
+    const note = [publication.note, publication.phase && !url ? publication.label : null]
       .filter(Boolean).join(' ');
-    blocks.append(keyValue(COPY.blockPublicUi, publicationValue, publicationNote || null));
+    const publicUi = keyValue(COPY.blockPublicUi, value, note || null);
+    publicUi.classList.add('sp-sect');
+    blocks.append(publicUi);
+
+    const actions = element('div', 'sp-acts');
+    if (cluster.can_publish) {
+      // publishCluster checks any stored request before submitting a new one.
+      const publish = button(COPY.publish, 'sp-btn sp-btn-sm', () => publishCluster(cluster, publish));
+      actions.append(publish);
+    }
+
+    if (cluster.diagnostics?.public_ui) {
+      publicUi.append(element('p', 'sp-status', COPY.diagPublicUi(cluster.diagnostics.public_ui.state)));
+    }
+    const observation = element('p', 'sp-status');
+    observation.setAttribute('role', 'status');
+    if (cluster.diagnostics) {
+      actions.append(button(COPY.diagCheckUi, 'sp-btn sp-btn-sm', async (press) => {
+        const control = press.currentTarget;
+        control.disabled = true;
+        observation.textContent = COPY.diagCheckingUi;
+        try {
+          const response = await fetch(API.ui(cluster.id), {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            redirect: 'error',
+          });
+          const value = await response.json();
+          if (!response.ok) throw new Error(COPY.diagUiUnavailable);
+          observation.textContent = COPY.diagUiResult(
+            value.state, value.checked_at, value.reason || value.note,
+          );
+        } catch (error) {
+          observation.textContent = error.message;
+        } finally {
+          control.disabled = false;
+        }
+      }));
+    }
+    if (actions.childElementCount) publicUi.append(actions, observation);
 
     const discovery = discoveryState(cluster);
     if (discovery) {
@@ -1147,14 +1175,12 @@
         parts.push(`Last verified ${new Date(discovery.verifiedAt * 1000).toLocaleString()}`);
       }
       blocks.append(keyValue(COPY.blockDiscovery, discovery.label, parts.join(' · ') || null));
-    } else {
-      blocks.append(keyValue(COPY.blockState, state.label, state.reason));
     }
     return blocks;
   }
 
   function renderConcern(state) {
-    if (!state.concern) return null;
+    if (!state.concern?.lead) return null;
     const note = element('p', `sp-note${state.concern.tone === 'bad' ? ' sp-note-bad' : ''}`);
     const glyph = element('span', 'sp-g', '!');
     glyph.setAttribute('aria-hidden', 'true');
@@ -1350,37 +1376,13 @@
       details.append(renderLog(cluster));
       return details;
     }
+    details.append(renderPublicUi(cluster));
     const body = element('div', 'sp-rules');
 
     if (diagnostics) {
       const column = element('div');
       column.append(element('p', 'sp-rules-title', COPY.blockReadiness));
       column.append(element('p', null, COPY.diagReadiness(diagnostics.vm_ready_nodes)));
-      if (diagnostics.public_ui) {
-        column.append(element('p', null, COPY.diagPublicUi(diagnostics.public_ui.state)));
-      }
-      const observation = element('p');
-      column.append(button(COPY.diagCheckUi, 'sp-btn sp-btn-sm', async (press) => {
-        const control = press.currentTarget;
-        control.disabled = true;
-        observation.textContent = COPY.diagCheckingUi;
-        try {
-          const response = await fetch(API.ui(cluster.id), {
-            credentials: 'same-origin',
-            cache: 'no-store',
-            redirect: 'error',
-          });
-          const value = await response.json();
-          if (!response.ok) throw new Error(COPY.diagUiUnavailable);
-          observation.textContent = COPY.diagUiResult(
-            value.state, value.checked_at, value.reason || value.note,
-          );
-        } catch (error) {
-          observation.textContent = error.message;
-        } finally {
-          control.disabled = false;
-        }
-      }), observation);
       body.append(column);
 
       const contacts = element('div');
@@ -1438,14 +1440,6 @@
       const add = link(COPY.addNode, '/swarm-nodes.html?cluster=' + encodeURIComponent(cluster.id));
       add.className = 'sp-btn sp-btn-sm';
       acts.append(add);
-    }
-    if (cluster.can_publish) {
-      /* Deliberately not given the Delete button's stored-request lock. A
-       * publish request that is already stored makes the next click *inspect*
-       * it (publishCluster returns after the GET), never post a second one —
-       * so a button rebuilt enabled costs a status read, not a write. */
-      const publish = button(COPY.publish, 'sp-btn sp-btn-sm', () => publishCluster(cluster, publish));
-      acts.append(publish);
     }
     if (cluster.can_delete) {
       const remove = button(COPY.deleteOpen, 'sp-btn sp-btn-sm sp-btn-danger',

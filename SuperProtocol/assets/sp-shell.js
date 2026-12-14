@@ -22,8 +22,7 @@
  * exactly: read the authenticated scope, never exchange a token, never
  * switch a project, tell the operator to select the workload project when
  * the current one is not it, and warn instead of guessing when the call
- * fails. spvm-project.js itself is untouched and still serves the pages
- * that have not been migrated yet.
+ * fails.
  *
  * Everything is a pure function over explicit arguments so the unit tests
  * in SuperProtocol/test can exercise the states without a browser.
