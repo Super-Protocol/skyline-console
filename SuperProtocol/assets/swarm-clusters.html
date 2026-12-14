@@ -6,7 +6,7 @@
   <!-- Page-version guard (sp-shell.js). Bump this and the row in sp-shell.js
        PAGES together whenever swarm-clusters.js starts depending on markup
        this document did not have. -->
-  <meta name="sp-page" content="swarm-clusters/2">
+  <meta name="sp-page" content="swarm-clusters/3">
   <title>Swarm clusters — Super Protocol console</title>
   <link rel="icon" href="/superprotocol-logo.jpg">
   <link rel="stylesheet" href="/sp-console.css">
@@ -67,8 +67,7 @@
   Cluster deletion. A native <dialog>, replacing window.prompt(): the
   consequences are readable while the name is being typed, Escape and Cancel
   both leave without sending anything, and the destructive button stays
-  disabled until the exact name is typed and the retirement policy is
-  acknowledged. The gate itself is SPClusters.deleteGate().
+  disabled until the exact name is typed. The gate is SPClusters.deleteGate().
 -->
 <dialog class="sp-dialog" id="delete-dialog" aria-labelledby="delete-title">
   <form class="sp-dialog-body" id="delete-form" method="dialog">
@@ -81,10 +80,6 @@
              aria-describedby="delete-hint">
       <p class="sp-hint" id="delete-hint"></p>
     </div>
-    <label class="sp-check">
-      <input type="checkbox" id="delete-policy">
-      <span id="delete-policy-label"></span>
-    </label>
     <div class="sp-dialog-acts">
       <button class="sp-btn sp-btn-ghost" id="delete-cancel" type="submit" value="cancel"></button>
       <button class="sp-btn sp-btn-destroy" id="delete-go" type="submit" value="delete" disabled></button>
