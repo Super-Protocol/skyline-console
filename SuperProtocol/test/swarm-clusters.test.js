@@ -43,8 +43,6 @@ function page() {
           <label for="delete-confirm" id="delete-confirm-label"></label>
           <input id="delete-confirm" type="text">
           <p class="sp-hint" id="delete-hint"></p>
-          <input type="checkbox" id="delete-policy">
-          <span id="delete-policy-label"></span>
           <button id="delete-cancel" type="submit" value="cancel"></button>
           <button id="delete-go" type="submit" value="delete" disabled></button>
         </form>
@@ -65,17 +63,12 @@ function page() {
 }
 
 /* Fill the dialog the way an operator would, then press one of its buttons. */
-function answerDialog({ typed, policy, press }) {
+function answerDialog({ typed, press }) {
   const dialog = document.getElementById('delete-dialog');
   const input = document.getElementById('delete-confirm');
-  const check = document.getElementById('delete-policy');
   if (typed !== undefined) {
     input.value = typed;
     input.dispatchEvent(new window.Event('input'));
-  }
-  if (policy !== undefined) {
-    check.checked = policy;
-    check.dispatchEvent(new window.Event('change'));
   }
   dialog.close(press);
 }
@@ -333,20 +326,15 @@ describe('publication and discovery', () => {
  * ====================================================================== */
 
 describe('delete gate', () => {
-  const base = { typed: 'swarm-prod-01', name: 'swarm-prod-01', policy: true, pageStatus: 'current' };
+  const base = { typed: 'swarm-prod-01', name: 'swarm-prod-01', pageStatus: 'current' };
 
-  it('opens only on the exact name plus the acknowledged policy', () => {
+  it('opens on the exact name', () => {
     expect(SPClusters.deleteGate(base)).toBe(true);
   });
 
   it('refuses an empty, wrong, differently cased or whitespace-padded name', () => {
     ['', 'swarm-prod-02', 'SWARM-PROD-01', ' swarm-prod-01', 'swarm-prod-01 ']
       .forEach((typed) => expect(SPClusters.deleteGate({ ...base, typed })).toBe(false));
-  });
-
-  it('refuses until the retirement policy is acknowledged', () => {
-    expect(SPClusters.deleteGate({ ...base, policy: false })).toBe(false);
-    expect(SPClusters.deleteGate({ ...base, policy: undefined })).toBe(false);
   });
 
   it('refuses on a stale page, whatever else is filled in', () => {
@@ -405,7 +393,7 @@ describe('deletion flow', () => {
     global.fetch = fetchMock;
 
     const flow = SPClusters.deleteCluster(target);
-    answerDialog({ typed: 'swarm-prod-01', policy: true, press: 'cancel' });
+    answerDialog({ typed: 'swarm-prod-01', press: 'cancel' });
     await flow;
 
     expect(fetchMock).not.toHaveBeenCalled();
@@ -420,14 +408,14 @@ describe('deletion flow', () => {
     global.fetch = fetchMock;
 
     const flow = SPClusters.deleteCluster(target);
-    answerDialog({ typed: 'swarm-prod-02', policy: true, press: 'delete' });
+    answerDialog({ typed: 'swarm-prod-02', press: 'delete' });
     await flow;
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(window.sessionStorage.getItem(key)).toBeNull();
   });
 
-  it('stores the request ID before the POST, and posts exactly the agreed body', async () => {
+  it('accepts the exact name alone, stores the request ID and posts the agreed body', async () => {
     page();
     const order = [];
     const fetchMock = jest.fn((url, options) => {
@@ -439,7 +427,13 @@ describe('deletion flow', () => {
     global.fetch = fetchMock;
 
     const flow = SPClusters.deleteCluster(target);
-    answerDialog({ typed: 'swarm-prod-01', policy: true, press: 'delete' });
+    const input = document.getElementById('delete-confirm');
+    const go = document.getElementById('delete-go');
+    expect(go.disabled).toBe(true);
+    input.value = 'swarm-prod-01';
+    input.dispatchEvent(new window.Event('input'));
+    expect(go.disabled).toBe(false);
+    answerDialog({ press: 'delete' });
     await flow;
 
     const post = order.find((call) => call.url === SPClusters.API.deletions);
@@ -507,7 +501,7 @@ describe('deletion flow', () => {
     global.fetch = fetchMock;
 
     const flow = SPClusters.deleteCluster(target);
-    answerDialog({ typed: 'swarm-prod-01', policy: true, press: 'delete' });
+    answerDialog({ typed: 'swarm-prod-01', press: 'delete' });
     await flow;
 
     expect(window.sessionStorage.getItem(key)).toBeNull();
@@ -524,7 +518,7 @@ describe('deletion flow', () => {
     global.fetch = fetchMock;
 
     const flow = SPClusters.deleteCluster(target);
-    answerDialog({ typed: 'swarm-prod-01', policy: true, press: 'delete' });
+    answerDialog({ typed: 'swarm-prod-01', press: 'delete' });
     await flow;
 
     expect(window.sessionStorage.getItem(key)).not.toBeNull();
@@ -592,7 +586,7 @@ describe('load order', () => {
     global.fetch = fetchMock;
 
     const flow = SPClusters.deleteCluster(cluster({ id: 'c', name: 'n' }));
-    answerDialog({ typed: 'n', policy: true, press: 'delete' });
+    answerDialog({ typed: 'n', press: 'delete' });
     await flow;
 
     expect(fetchMock).toHaveBeenCalled();
@@ -749,7 +743,7 @@ describe('empty, error and loading states', () => {
     expect(remove().disabled).toBe(false);
 
     const flow = SPClusters.deleteCluster(target);
-    answerDialog({ typed: 'n', policy: true, press: 'delete' });
+    answerDialog({ typed: 'n', press: 'delete' });
     await flow;
 
     expect(posts.filter((method) => method === 'POST')).toHaveLength(1);
@@ -775,7 +769,7 @@ describe('empty, error and loading states', () => {
     await SPClusters.refresh();
 
     const flow = SPClusters.deleteCluster(target);
-    answerDialog({ typed: 'n', policy: true, press: 'delete' });
+    answerDialog({ typed: 'n', press: 'delete' });
     await flow;
 
     expect(window.sessionStorage.getItem('spvm.pendingClusterDeletion.c')).toBeNull();
@@ -917,7 +911,7 @@ describe('empty, error and loading states', () => {
     expect(document.querySelector('.sp-card details.sp-more').open).toBe(false);
 
     const flow = SPClusters.deleteCluster(cluster({ id: 'c', name: 'n' }));
-    answerDialog({ typed: 'n', policy: true, press: 'delete' });
+    answerDialog({ typed: 'n', press: 'delete' });
     await flow;
 
     const details = document.querySelector('.sp-card details.sp-more');
