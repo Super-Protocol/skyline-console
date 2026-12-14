@@ -622,6 +622,57 @@ describe('load order', () => {
  * ====================================================================== */
 
 describe('empty, error and loading states', () => {
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('loads one cluster on disclosure and can retry a gateway timeout without clearing the list', async () => {
+    page();
+    const alpha = { id: 'alpha', name: 'Cluster Alpha', domain: 'searchable.test', status: 'ACTIVE', nodes: [] };
+    const beta = { id: 'beta', name: 'Cluster Beta', status: 'ACTIVE', nodes: [] };
+    const notJson = jest.fn(() => Promise.reject(new Error('HTML')));
+    const fetchMock = jest.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ clusters: [alpha, beta] }) })
+      .mockResolvedValueOnce({ ok: false, status: 504, json: notJson })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({
+        cluster: cluster({ ...alpha, nodes: [{ name: 'missing-member', status: 'MISSING' }] }),
+      }) });
+    window.fetch = global.fetch = fetchMock;
+    await SPClusters.refresh();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([SPClusters.API.clusters]);
+    expect(SPClusters.matches(alpha, 'searchable.test')).toBe(true);
+
+    const disclosure = () => document.querySelector('#sp-cluster-alpha details.sp-more');
+    const toggle = (open) => {
+      disclosure().open = open;
+      disclosure().dispatchEvent(new window.Event('toggle'));
+    };
+    toggle(true);
+    await settle();
+    expect(notJson).not.toHaveBeenCalled();
+    expect(disclosure().textContent).toContain(SPClusters.COPY.detailsTimeout);
+    expect(document.getElementById('sp-cluster-beta')).not.toBeNull();
+    disclosure().querySelector('button').click();
+    await settle();
+    expect(disclosure().textContent).toContain('missing-member');
+    toggle(false);
+    toggle(true);
+    await settle();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      SPClusters.API.clusters, SPClusters.API.cluster('alpha'), SPClusters.API.cluster('alpha'),
+    ]);
+  });
+
+  it.each([[401, 'signIn'], [504, 'listTimeout']])(
+    'reports HTTP %s before attempting to decode the body',
+    async (status, message) => {
+      page();
+      const json = jest.fn(() => Promise.reject(new Error('HTML')));
+      window.fetch = global.fetch = jest.fn().mockResolvedValue({ ok: false, status, json });
+      await SPClusters.refresh();
+      expect(document.querySelector('#clusters .sp-empty').textContent).toContain(SPClusters.COPY[message]);
+      expect(json).not.toHaveBeenCalled();
+    },
+  );
+
   it('says so when the project has no clusters, and offers the one next step', async () => {
     page();
     const fetchMock = jest.fn(() => Promise.resolve({
@@ -683,7 +734,7 @@ describe('empty, error and loading states', () => {
     const target = cluster({ id: 'c', name: 'n' });
     const posts = [];
     const fetchMock = jest.fn((url, options) => {
-      if (String(url).endsWith('/clusters')) {
+      if (url === SPClusters.API.clusters) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve({ clusters: [target] }) });
       }
       posts.push(options && options.method);
@@ -715,7 +766,7 @@ describe('empty, error and loading states', () => {
     page();
     const target = cluster({ id: 'c', name: 'n' });
     const fetchMock = jest.fn((url) => Promise.resolve(
-      String(url).endsWith('/clusters')
+      url === SPClusters.API.clusters
         ? { ok: true, json: () => Promise.resolve({ clusters: [target] }) }
         : { ok: false, json: () => Promise.resolve({ request_accepted: false, error: 'Refused' }) },
     ));
@@ -751,7 +802,7 @@ describe('empty, error and loading states', () => {
     window.sessionStorage.setItem('spvm.pendingClusterDeletion.c', JSON.stringify(stored));
     const posts = [];
     const fetchMock = jest.fn((url, options) => {
-      if (String(url).endsWith('/clusters')) {
+      if (url === SPClusters.API.clusters) {
         return Promise.resolve({
           ok: true,
           json: () => Promise.resolve({ clusters: [cluster({ id: 'c', name: 'n' })] }),
@@ -826,7 +877,7 @@ describe('empty, error and loading states', () => {
   it('opens the panel that holds a refused request, instead of hiding the reason', async () => {
     page();
     const fetchMock = jest.fn((url) => Promise.resolve(
-      String(url).endsWith('/clusters')
+      url === SPClusters.API.clusters
         ? { ok: true, json: () => Promise.resolve({ clusters: [cluster({ id: 'c', name: 'n' })] }) }
         : { ok: false, json: () => Promise.resolve({ error: 'Refused' }) },
     ));
