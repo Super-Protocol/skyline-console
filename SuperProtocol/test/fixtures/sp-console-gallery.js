@@ -44,22 +44,20 @@ window.SP_CONSOLE_MANUAL_INIT = true;
   }
 
   /* The destructive confirmation, wired the way the real page will wire it:
-   * the confirm button stays disabled until the exact name is typed and the
-   * policy is acknowledged, and Cancel submits nothing. */
+   * the confirm button stays disabled until the exact name is typed,
+   * and Cancel submits nothing. */
   function wireDialog() {
     const dialog = document.getElementById('sp-delete-dialog');
     const name = document.getElementById('sp-delete-name');
     const confirm = document.getElementById('sp-delete-confirm');
-    const policy = document.getElementById('sp-delete-policy');
     const go = document.getElementById('sp-delete-go');
-    if (!dialog || !name || !confirm || !policy || !go) return;
+    if (!dialog || !name || !confirm || !go) return;
 
     let target = '';
     const sync = () => {
-      go.disabled = !(confirm.value.trim() === target && policy.checked);
+      go.disabled = confirm.value !== target;
     };
     confirm.addEventListener('input', sync);
-    policy.addEventListener('change', sync);
 
     document.querySelectorAll('[data-sp-delete]').forEach((button) => {
       button.addEventListener('click', () => {
@@ -67,7 +65,6 @@ window.SP_CONSOLE_MANUAL_INIT = true;
         name.textContent = target;
         confirm.value = '';
         confirm.placeholder = target;
-        policy.checked = false;
         sync();
         dialog.showModal();
         confirm.focus();

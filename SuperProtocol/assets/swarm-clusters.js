@@ -185,7 +185,6 @@
     ],
     deleteConfirmLabel: 'Type the cluster name to confirm',
     deleteConfirmHint: (name) => `Exactly: ${name}`,
-    deletePolicy: 'A root-approved retirement policy exists for this cluster.',
     deleteCancel: 'Cancel',
     deleteGo: 'Delete permanently',
     deleteCancelled: 'Deletion cancelled. No request was sent.',
@@ -239,8 +238,7 @@
       {
         title: 'Deletion and node addition',
         items: [
-          'Deletion is permanent and needs the exact cluster name plus a root-approved '
-            + 'retirement policy.',
+          'Deletion is permanent. Type the exact cluster name to confirm. The server requires a root-approved retirement policy.',
           'DNS records are never removed by OpenStack.',
           'Adding a web node also requires cluster enrollment and publisher permission.',
         ],
@@ -543,7 +541,6 @@
     const settings = state || {};
     if (settings.pageStatus === 'stale') return false;
     if (settings.inFlight === true) return false;
-    if (settings.policy !== true) return false;
     const name = typeof settings.name === 'string' ? settings.name : '';
     if (!name) return false;
     return typeof settings.typed === 'string' && settings.typed === name;
@@ -812,21 +809,18 @@
     const dialog = byId('delete-dialog');
     const form = byId('delete-form');
     const input = byId('delete-confirm');
-    const policy = byId('delete-policy');
     const go = byId('delete-go');
-    if (!dialog || !form || !input || !policy || !go || !dialog.showModal) return Promise.resolve(null);
+    if (!dialog || !form || !input || !go || !dialog.showModal) return Promise.resolve(null);
 
     const name = byId('delete-name');
     const hint = byId('delete-hint');
     if (name) name.textContent = cluster.name;
     if (hint) hint.textContent = COPY.deleteConfirmHint(cluster.name);
     input.value = '';
-    policy.checked = false;
 
     const gate = () => deleteGate({
       typed: input.value,
       name: cluster.name,
-      policy: policy.checked,
       pageStatus: pageStatus(),
       inFlight: deleting.has(cluster.id),
     });
@@ -838,7 +832,6 @@
     return new Promise((resolve) => {
       const done = () => {
         input.removeEventListener('input', sync);
-        policy.removeEventListener('change', sync);
         dialog.removeEventListener('close', onClose);
         /* Read the gate once more at the moment of submission rather than
          * trusting the button's disabled state: that is the invariant, and
@@ -848,7 +841,6 @@
       };
       const onClose = () => done();
       input.addEventListener('input', sync);
-      policy.addEventListener('change', sync);
       dialog.addEventListener('close', onClose);
       dialog.returnValue = '';
       dialog.showModal();
@@ -1611,7 +1603,6 @@
     const text = {
       'delete-lead': COPY.deleteLead,
       'delete-confirm-label': COPY.deleteConfirmLabel,
-      'delete-policy-label': COPY.deletePolicy,
       'delete-cancel': COPY.deleteCancel,
       'delete-go': COPY.deleteGo,
     };

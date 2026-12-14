@@ -36,7 +36,7 @@
    * the page's <meta name="sp-page"> together whenever a page's markup
    * changes in a way its own script depends on. */
   const PAGES = [
-    { section: 'clusters', path: '/swarm-clusters.html', label: 'Clusters', version: 2 },
+    { section: 'clusters', path: '/swarm-clusters.html', label: 'Clusters', version: 3 },
     { section: 'create', path: '/swarm-create.html', label: 'Create cluster', version: 2 },
     { section: 'nodes', path: '/swarm-nodes.html', label: 'Add node', version: 1 },
     { section: 'releases', path: '/swarm-releases.html', label: 'Releases', version: 1 },
