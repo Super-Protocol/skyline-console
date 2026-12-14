@@ -53,7 +53,39 @@
           <div class="sp-field">
             <label for="template">Provider configuration</label>
             <select id="template" required disabled></select>
+            <div class="sp-acts">
+              <button id="view-template" class="sp-btn sp-btn-sm" type="button" disabled>View
+                configuration</button>
+              <button id="new-template" class="sp-btn sp-btn-sm" type="button" disabled>Create
+                template from directory</button>
+            </div>
           </div>
+          <section id="template-editor" class="sp-panel sp-field-wide" hidden
+                   aria-labelledby="template-editor-title">
+            <p class="sp-rules-title" id="template-editor-title">New provider template</p>
+            <div class="sp-fields sp-fields-pair">
+              <div class="sp-field">
+                <label for="template-name">Template name</label>
+                <input id="template-name" maxlength="40" placeholder="production" disabled>
+              </div>
+              <div class="sp-field">
+                <label for="provider-directory">Provider-config directory on your computer</label>
+                <input id="provider-directory" type="file" webkitdirectory directory multiple
+                       disabled>
+              </div>
+            </div>
+            <p class="sp-hint">The directory must contain swarm/config.yaml. Files are uploaded
+              over HTTPS and stored privately in Barbican. The template is an independent snapshot;
+              GitHub tokens, PowerDNS API keys and other recognized secrets are masked in
+              previews.</p>
+            <div class="sp-acts">
+              <button id="save-template" class="sp-btn sp-btn-primary sp-btn-sm" type="button"
+                      disabled>Save template</button>
+              <button id="cancel-template" class="sp-btn sp-btn-sm" type="button"
+                      disabled>Cancel</button>
+            </div>
+          </section>
+          <pre id="template-preview" class="sp-pre sp-field-wide" tabindex="0" hidden aria-live="polite"></pre>
           <div class="sp-field">
             <label for="name">Cluster name</label>
             <input id="name" required maxlength="40" pattern="[a-z0-9]+(-[a-z0-9]+)*"
@@ -110,44 +142,6 @@
               publication (administrator)</a></p>
           </div>
           <div class="sp-field-wide sp-fields" id="publication-readiness"></div>
-        </div>
-      </fieldset>
-
-      <fieldset class="sp-fieldset">
-        <legend>Provider configuration files</legend>
-        <div class="sp-fields">
-          <div class="sp-acts">
-            <button id="view-template" class="sp-btn sp-btn-sm" type="button" disabled>View
-              configuration</button>
-            <button id="new-template" class="sp-btn sp-btn-sm" type="button" disabled>Create
-              template from directory</button>
-          </div>
-          <section id="template-editor" class="sp-panel" hidden
-                   aria-labelledby="template-editor-title">
-            <p class="sp-rules-title" id="template-editor-title">New provider template</p>
-            <div class="sp-fields sp-fields-pair">
-              <div class="sp-field">
-                <label for="template-name">Template name</label>
-                <input id="template-name" maxlength="40" placeholder="production" disabled>
-              </div>
-              <div class="sp-field">
-                <label for="provider-directory">Provider-config directory on your computer</label>
-                <input id="provider-directory" type="file" webkitdirectory directory multiple
-                       disabled>
-              </div>
-            </div>
-            <p class="sp-hint">The directory must contain swarm/config.yaml. Files are uploaded
-              over HTTPS and stored privately in Barbican. The template is an independent snapshot;
-              GitHub tokens, PowerDNS API keys and other recognized secrets are masked in
-              previews.</p>
-            <div class="sp-acts">
-              <button id="save-template" class="sp-btn sp-btn-primary sp-btn-sm" type="button"
-                      disabled>Save template</button>
-              <button id="cancel-template" class="sp-btn sp-btn-sm" type="button"
-                      disabled>Cancel</button>
-            </div>
-          </section>
-          <pre id="template-preview" class="sp-pre" tabindex="0" hidden aria-live="polite"></pre>
         </div>
       </fieldset>
 

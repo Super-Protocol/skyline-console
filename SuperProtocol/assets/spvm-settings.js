@@ -29,7 +29,7 @@
       const v=await api();if(own!==version)return;catalog=v;
       $('allow-debug').checked=v.allow_debug;
       if(v.blockers.length){$('blockers').textContent=v.blockers.join(', ');$('blockers').hidden=false;}
-      const list=document.createElement('ul');
+      const list=document.createElement('ul');list.className='sp-items';
       for(const h of v.hosts){const row=document.createElement('li');row.textContent=`${h.host} · ${h.mode==='untrusted'?'Non-CC · debug only':h.mode==='tdx'?'TDX':'SEV-SNP'} · debug ${h.allow_debug?'allowed':'forbidden'}`;list.append(row);}
       $('hosts').append(list);$('status').textContent='Settings observed. Changes require explicit confirmation.';update();
       const saved=sessionStorage.getItem(key);if(saved)await poll(JSON.parse(saved).request_id,own);

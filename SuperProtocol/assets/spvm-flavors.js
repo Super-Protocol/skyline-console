@@ -22,6 +22,7 @@
     const option = (id, text) => { const item = document.createElement('option');item.value = id;item.textContent = text;return item; };
     $('gpu').replaceChildren(option('', 'No GPU'), ...value.gpu_profiles.map(p => option(p.id, `${p.display_name} (${p.free} currently free, advisory)`)));
     const table = document.createElement('table'), head = document.createElement('thead');
+    table.className = 'sp-table';
     table.ariaLabel = 'Available Super Protocol profiles';
     const columns = document.createElement('tr');
     for (const text of ['Profile', 'vCPU', 'RAM', 'State disk', 'GPU']) {
@@ -51,7 +52,7 @@
     }
     table.append(body);
     if (value.profiles.length) $('profiles').replaceChildren(table);
-    else { const empty = document.createElement('p');empty.textContent = 'No Super Protocol profiles yet.';$('profiles').replaceChildren(empty); }
+    else { const empty = document.createElement('p');empty.className = 'sp-card-body sp-status';empty.textContent = 'No Super Protocol profiles yet.';$('profiles').replaceChildren(empty); }
     $('gpu-info').textContent = (value.gpu_error ? value.gpu_error+' ' : '')+'GPU profiles match PCI identity, not a minimum VRAM capacity. Model, VRAM and PCIe/SXM are descriptive; identical PCI classes can differ. Only operator-configured profiles are selectable; no device BDF is assigned here.';
     controls();return value;
   }

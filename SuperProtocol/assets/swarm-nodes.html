@@ -3,35 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Add Swarm node — OpenStack</title>
+  <meta name="sp-page" content="swarm-nodes/1">
+  <title>Add Swarm node — Super Protocol</title>
   <link rel="icon" href="/superprotocol-logo.jpg">
-  <link rel="stylesheet" href="/swarm-nodes.css">
-  <script src="/spvm-project.js?v=swarm-project-v1" defer></script>
+  <link rel="stylesheet" href="/sp-console.css">
+  <script src="/sp-shell.js" defer></script>
   <script src="/swarm-nodes.js?v=host-placement-v1" defer></script>
 </head>
 <body>
+<div class="sp-shell">
+  <header id="sp-shell" data-section="nodes"></header>
   <main>
-    <a href="/compute/instance">← Compute / Instances</a>
-    · <a href="/swarm-clusters.html">Swarm Clusters</a>
-    <h1><img src="/superprotocol-logo.jpg" alt="Super Protocol">Add Swarm node</h1>
-    <p>Add one join node to an existing cluster. Bootstrap and current nodes stay running.</p>
-    <form id="node-form">
-      <label for="cluster">Swarm cluster</label>
-      <select id="cluster" required disabled><option>Loading…</option></select>
-      <div id="members"></div>
-      <label for="profile">Resources (Nova flavor)</label>
-      <select id="profile" required disabled><option>Loading…</option></select>
-      <p id="resources"></p>
-      <label for="host">Compute host</label>
-      <select id="host" disabled><option value="">Auto — Nova selects a host</option></select>
-      <p id="host-info"></p>
-      <p>Free capacity is checked before submission. The check does not reserve resources; Nova makes the final placement decision.</p>
-      <p>Auto lets Nova select a host. An explicit host must fit the entire VM; there is no fallback to another host. A requested GPU is never silently replaced with CPU-only.</p>
-      <button id="submit" type="submit" disabled>Add one join node</button>
-      <button id="check" type="button" disabled>Recheck capacity</button>
-    </form>
-    <p id="status" role="status" aria-live="polite">Checking your Skyline session…</p>
-    <p>Only clusters enrolled for web management and users authorized to publish their join configuration are shown.</p>
+    <div class="sp-head">
+      <div>
+        <h1 class="sp-title">Add Swarm node</h1>
+        <p class="sp-lede">Add one join node to an existing cluster. Bootstrap and current nodes stay running. Only clusters enrolled for web management and users authorized to publish their join configuration are shown.</p>
+      </div>
+      <div class="sp-acts">
+        <a class="sp-btn sp-btn-ghost" href="/compute/instance">Compute / Instances</a>
+      </div>
+    </div>
+
+    <section class="sp-card sp-card-body" aria-label="Configure join node">
+      <form id="node-form" class="sp-group">
+        <div class="sp-fields sp-fields-pair">
+          <div class="sp-field sp-field-wide">
+            <label for="cluster">Swarm cluster</label>
+            <select id="cluster" required disabled><option>Loading…</option></select>
+            <p id="members" class="sp-hint"></p>
+          </div>
+          <div class="sp-field">
+            <label for="profile">Resources (Nova flavor)</label>
+            <select id="profile" required disabled><option>Loading…</option></select>
+            <p id="resources" class="sp-hint"></p>
+          </div>
+          <div class="sp-field">
+            <label for="host">Compute host</label>
+            <select id="host" disabled><option value="">Auto — Nova selects a host</option></select>
+            <p id="host-info" class="sp-hint"></p>
+          </div>
+        </div>
+        <p class="sp-hint">Free capacity is checked before submission. Nova makes the final placement decision at launch. If you select a host, it must fit the entire VM. A requested GPU is never silently replaced with CPU-only.</p>
+        <div class="sp-acts">
+          <button id="submit" class="sp-btn sp-btn-primary" type="submit" disabled>Add one join node</button>
+          <button id="check" class="sp-btn" type="button" disabled>Recheck capacity</button>
+        </div>
+      </form>
+      <p id="status" class="sp-status sp-status-multiline" role="status">Checking your Skyline session…</p>
+    </section>
   </main>
+</div>
 </body>
 </html>

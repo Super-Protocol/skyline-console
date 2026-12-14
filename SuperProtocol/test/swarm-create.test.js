@@ -370,6 +370,15 @@ describe('the confirmation', () => {
 });
 
 describe('the page', () => {
+  it('keeps provider actions and their panels next to the provider selection', async () => {
+    await boot();
+    const selection = field('template').closest('.sp-field');
+    expect(selection.contains(field('view-template'))).toBe(true);
+    expect(selection.contains(field('new-template'))).toBe(true);
+    expect(selection.nextElementSibling).toBe(field('template-editor'));
+    expect(field('template-editor').nextElementSibling).toBe(field('template-preview'));
+  });
+
   it('starts with three nodes, a ready status and an armed submit', async () => {
     const view = await boot();
     expect(view.nodes()).toHaveLength(3);
