@@ -73,7 +73,7 @@ jobs:
         run: yarn test:unit SuperProtocol/test
 
   publish:
-    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.repository == 'Super-Protocol/skyline-console' && (github.ref == 'refs/heads/feature/knot' || github.ref == 'refs/heads/feature/multi-ingress' || github.ref == 'refs/heads/sp-main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/openstack-control-plane-ha'))
+    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.repository == 'Super-Protocol/skyline-console' && (github.ref == 'refs/heads/feature/knot' || github.ref == 'refs/heads/feature/multi-ingress' || github.ref == 'refs/heads/sp-main' || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/feature/openstack-control-plane-ha' || github.ref == 'refs/heads/test/super6-0.2.156-hotfix')))
     needs: [check, unit]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -165,5 +165,5 @@ jobs:
           gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
             -f "ref=refs/tags/console-$TAG" -f "sha=$GITHUB_SHA"
           gh release create "console-$TAG" "$RUNNER_TEMP"/console-release/* \
-            --verify-tag --title "Super Protocol console $TAG" --prerelease \
+            --verify-tag --title "Super6 console hotfix 1 for OpenStack 0.2.156 ($TAG)" --prerelease \
             --notes 'Source-built console component. Not a complete offline OpenStack kit. SHA256 is an integrity check, not a signature or guest attestation.'
