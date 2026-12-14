@@ -831,12 +831,12 @@ describe('empty, error and loading states', () => {
     expect(remove().disabled).toBe(true);
   });
 
-  it('shows the server\'s own publication phase, not only this build\'s paraphrase', async () => {
+  it('shows the publication phase and action only inside the Details disclosure', async () => {
     page();
     const fetchMock = jest.fn(() => Promise.resolve({
       ok: true,
       json: () => Promise.resolve({
-        clusters: [cluster({ id: 'c', name: 'n', publication: { phase: 'WAITING_GATEWAY' } })],
+        clusters: [cluster({ id: 'c', name: 'n', can_publish: true, publication: { phase: 'WAITING_GATEWAY' } })],
       }),
     }));
     window.fetch = fetchMock;
@@ -844,11 +844,41 @@ describe('empty, error and loading states', () => {
 
     await SPClusters.refresh();
 
-    const block = Array.from(document.querySelectorAll('.sp-block'))
+    const card = document.querySelector('#sp-cluster-c');
+    const details = card.querySelector('details');
+    expect(details.querySelector('summary').textContent).toBe('Details');
+    expect(details.hasAttribute('open')).toBe(false);
+    expect(card.querySelector('.sp-card-head').textContent).not.toContain('Publish UI');
+    expect(details.textContent).toContain('Publish UI');
+    expect(Array.from(card.children).filter((node) => node !== details)
+      .some((node) => node.textContent.includes(SPClusters.COPY.blockPublicUi))).toBe(false);
+    const block = Array.from(details.querySelectorAll('.sp-block'))
       .find((node) => node.textContent.startsWith(SPClusters.COPY.blockPublicUi));
     expect(block.querySelector('.sp-v').textContent).toBe('WAITING_GATEWAY');
     expect(block.querySelector('.sp-sub').textContent)
       .toBe(SPClusters.publicationLabel('WAITING_GATEWAY'));
+  });
+
+  it('keeps the failed node visible without the manual recovery banner', async () => {
+    page();
+    const failing = cluster({
+      id: 'c',
+      not_ready_nodes: 1,
+      nodes: [{ name: 'failed-node', status: 'ERROR', issue: 'Nova reported ERROR.' }],
+    });
+    const fetchMock = jest.fn(async () => ({
+      ok: true,
+      json: async () => ({ clusters: [failing] }),
+    }));
+    window.fetch = fetchMock;
+    global.fetch = fetchMock;
+
+    await SPClusters.refresh();
+
+    const card = document.querySelector('#sp-cluster-c');
+    expect(card.textContent).toContain('failed-node');
+    expect(card.textContent).toContain('ERROR');
+    expect(card.textContent).not.toMatch(/recovery is manual|then add a replacement node/i);
   });
 
   it('does not say "node addition is blocked" twice on the same card', async () => {

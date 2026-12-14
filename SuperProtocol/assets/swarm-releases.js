@@ -29,6 +29,7 @@
     const value = await api();allowed = value.can_register === true;
     canDelete = value.can_delete === true;deleteButtons = [];
     const table = document.createElement('table'), head = document.createElement('thead');
+    table.className = 'sp-table';
     table.ariaLabel = 'Registered SPVM images';
     const columns = document.createElement('tr');
     for (const text of canDelete ? ['Build', 'Type', 'Actions'] : ['Build', 'Type']) {
@@ -45,12 +46,12 @@
       if (image.id) link.href = '/compute/' + (allowed ? 'image-admin' : 'image') + '/detail/' + encodeURIComponent(image.id);
       name.append(link);row.append(name);
       const type = document.createElement('td'), badge = document.createElement('span');
-      badge.className = 'release-kind' + (match ? ` release-kind-${match[2]}` : '');
+      badge.className = 'sp-badge' + (match ? (match[2] === 'debug' ? ' sp-badge-warn' : ' sp-badge-ok') : '');
       badge.textContent = match ? (match[2] === 'debug' ? 'Debug' : 'Release') : '—';
       type.append(badge);row.append(type);body.append(row);
       if (canDelete) {
         const actions = document.createElement('td'), button = document.createElement('button');
-        button.type = 'button';button.className = 'release-remove';button.textContent = 'Remove';
+        button.type = 'button';button.className = 'sp-btn sp-btn-sm sp-btn-danger';button.textContent = 'Remove';
         button.setAttribute('aria-label', `Remove ${image.release || image.name}`);
         button.addEventListener('click', () => startRemoval(image));
         actions.append(button);row.append(actions);deleteButtons.push(button);
@@ -58,7 +59,7 @@
     }
     table.append(body);
     if (value.images.length) $('images').replaceChildren(table);
-    else { const empty = document.createElement('p');empty.textContent = 'No SPVM images registered yet.';$('images').replaceChildren(empty); }
+    else { const empty = document.createElement('p');empty.className = 'sp-card-body sp-status';empty.textContent = 'No SPVM images registered yet.';$('images').replaceChildren(empty); }
     controls();
     return value;
   }
