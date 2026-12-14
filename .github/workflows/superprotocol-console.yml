@@ -165,5 +165,5 @@ jobs:
           gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
             -f "ref=refs/tags/console-$TAG" -f "sha=$GITHUB_SHA"
           gh release create "console-$TAG" "$RUNNER_TEMP"/console-release/* \
-            --verify-tag --title "Super6 console hotfix 1 for OpenStack 0.2.156 ($TAG)" --prerelease \
+            --verify-tag --title "Super6 console hotfix 3 for OpenStack 0.2.156 ($TAG)" --prerelease \
             --notes 'Source-built console component. Not a complete offline OpenStack kit. SHA256 is an integrity check, not a signature or guest attestation.'
