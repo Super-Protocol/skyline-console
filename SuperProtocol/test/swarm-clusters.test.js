@@ -531,6 +531,20 @@ describe('deletion flow', () => {
  * ====================================================================== */
 
 describe('request log', () => {
+  it('shows the cleanup stage and instance in a retirement review', () => {
+    const status = { status: 'REVIEW_REQUIRED', phase: 'CLEANUP_REVIEW_REQUIRED' };
+    const row = SPClusters.deletionEvent({
+      ...status,
+      failure_stage: 'nova-delete',
+      instance_uuid: 'a8ba9b1f-502d-4fe1-b196-2c45c6709d03',
+    }, 'rid');
+    expect(row.body).toContain('Nova instance deletion');
+    expect(row.body).toContain('Instance a8ba9b1f-502d-4fe1-b196-2c45c6709d03');
+    expect(row.dedupe).not.toBe(SPClusters.deletionEvent(status, 'rid').dedupe);
+    expect(SPClusters.deletionEvent({ ...status, failure_stage: 'unexpected', instance_uuid: 'host text' }, 'rid').body)
+      .toBe(SPClusters.deletionEvent(status, 'rid').body);
+  });
+
   it('keeps the newest row first and collapses a poll that reports the same phase', () => {
     const first = SPClusters.deletionEvent({ status: 'RUNNING', phase: 'RETIRING' }, 'rid');
     const again = SPClusters.deletionEvent({ status: 'RUNNING', phase: 'RETIRING' }, 'rid');
