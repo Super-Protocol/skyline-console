@@ -622,13 +622,27 @@
     const tone = status === 'SUCCEEDED'
       ? 'ok'
       : status === 'REVIEW_REQUIRED' ? 'bad' : 'wait';
+    const stage = value?.failure_stage;
+    const instance = value?.instance_uuid;
+    const stages = {
+      'cleanup-preflight': 'Cleanup preflight',
+      'nova-delete': 'Nova instance deletion',
+      'port-delete': 'Neutron port deletion',
+      'secret-delete': 'Secret deletion',
+      'security-group-delete': 'Security group deletion',
+      'control-delete': 'Cleanup journal finalization',
+    };
+    const failure = status === 'REVIEW_REQUIRED' && Object.hasOwn(stages, stage)
+      ? stages[stage] : null;
+    const id = failure && typeof instance === 'string'
+      && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(instance) ? instance : null;
     return event({
       tone,
       lead: `Deletion ${status} · ${phase}`,
-      body: bodies[phase] || bodies[status] || null,
+      body: [bodies[phase] || bodies[status], failure, id && `Instance ${id}`].filter(Boolean).join(' · ') || null,
       requestId,
       at,
-      dedupe: `deletion:${status}:${phase}`,
+      dedupe: failure ? `deletion:${status}:${phase}:${stage}:${id || ''}` : `deletion:${status}:${phase}`,
     });
   }
 
