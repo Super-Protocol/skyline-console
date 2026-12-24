@@ -224,6 +224,36 @@ describe('the creation body', () => {
     expect(body.pki_domain).toBe('');
   });
 
+  it('leaves the marketplace callbacks out when the operator named none', () => {
+    const create = model();
+    expect(create.marketplaceRedirects('')).toEqual([]);
+    expect(create.marketplaceRedirects(undefined)).toEqual([]);
+    expect(create.marketplaceRedirects('  \n \n')).toEqual([]);
+    const body = create.creationBody({
+      template: 'tpl-1', name: 'alpha', image: 'img-1', profiles: ['flv-1'], hosts: [],
+      requestId: 'request-1', publication_mode: 'none', swarm_domain: '', pki_domain: '',
+      marketplace_redirects: '\n  \n',
+    });
+    expect(Object.keys(body)).not.toContain('marketplace_redirects');
+  });
+
+  it('carries the marketplace callbacks as one trimmed line each', () => {
+    const create = model();
+    expect(create.marketplaceRedirects(
+      ' https://a.example.invalid/oauth/callback \n\nhttps://b.example.invalid/oauth/callback\n'
+      + 'https://a.example.invalid/oauth/callback\n',
+    )).toEqual([
+      'https://a.example.invalid/oauth/callback',
+      'https://b.example.invalid/oauth/callback',
+    ]);
+    const body = create.creationBody({
+      template: 'tpl-1', name: 'alpha', image: 'img-1', profiles: ['flv-1'], hosts: [],
+      requestId: 'request-1', publication_mode: 'none', swarm_domain: '', pki_domain: '',
+      marketplace_redirects: 'https://a.example.invalid/oauth/callback\n',
+    });
+    expect(body.marketplace_redirects).toEqual(['https://a.example.invalid/oauth/callback']);
+  });
+
   it('copies the profile list rather than aliasing it', () => {
     const profiles = ['flv-1', 'flv-1', 'flv-1'];
     const body = model().creationBody({
@@ -521,6 +551,37 @@ describe('creating a cluster', () => {
       .toBe(page.REQUEST_ID);
   });
 
+  it('sends and confirms the marketplace callbacks the operator typed', async () => {
+    const view = await ready({ outcome: 'settled' });
+    setValue('marketplace-redirects',
+      'https://marketplace.demo.example.invalid/oauth/callback\n\n'
+      + ' https://marketplace.other.example.invalid/oauth/callback ');
+    submitForm();
+    await settle();
+    /* The cloud's callbacks cannot be changed after birth, so the question
+       has to name them before the operator answers it. */
+    expect(dialog().textContent).toContain(
+      'Marketplace callbacks: https://marketplace.demo.example.invalid/oauth/callback, '
+      + 'https://marketplace.other.example.invalid/oauth/callback',
+    );
+    answer('confirm');
+    await settle();
+    expect(view.creations()[0].body.marketplace_redirects).toEqual([
+      'https://marketplace.demo.example.invalid/oauth/callback',
+      'https://marketplace.other.example.invalid/oauth/callback',
+    ]);
+  });
+
+  it('asks and sends nothing about marketplaces when none is named', async () => {
+    const view = await ready({ outcome: 'settled' });
+    submitForm();
+    await settle();
+    expect(dialog().textContent).not.toContain('Marketplace callbacks');
+    answer('confirm');
+    await settle();
+    expect(Object.keys(view.creations()[0].body)).not.toContain('marketplace_redirects');
+  });
+
   it('reports progress in the request log and clears the request when it settles', async () => {
     const view = await ready({ outcome: 'settled' });
     submitForm();
@@ -602,6 +663,7 @@ describe('a reload while a creation is in flight', () => {
     hosts: ['cc-a', '', ''],
     swarm_domain: 'alpha.swarm.example.invalid',
     pki_domain: 'ca.alpha.swarm.example.invalid',
+    marketplace_redirects: ['https://marketplace.demo.example.invalid/oauth/callback'],
   };
 
   it('follows the same request without submitting anything', async () => {
@@ -621,6 +683,8 @@ describe('a reload while a creation is in flight', () => {
     expect(field('node-2').value).toBe('flv-2');
     expect(field('host-0').value).toBe('cc-a');
     expect(field('swarm_domain').value).toBe('alpha.swarm.example.invalid');
+    expect(field('marketplace-redirects').value)
+      .toBe('https://marketplace.demo.example.invalid/oauth/callback');
   });
 });
 

@@ -161,6 +161,7 @@
     confirmTemplate: (name) => `Provider configuration: ${name}`,
     confirmSwarm: (domain) => `Swarm DNS name: ${domain}`,
     confirmPki: (domain) => `PKI DNS name: ${domain}`,
+    confirmMarketplaces: (urls) => `Marketplace callbacks: ${urls.join(', ')}`,
     confirmPublication: (mode) =>
       `Swarm UI publication: ${mode === 'public' ? 'public' : 'none'}`,
     confirmAdvisory: 'Resource checks are advisory, not reservations.',
@@ -313,10 +314,24 @@
     return { swarm_domain: swarm, pki_domain: pki };
   }
 
+  /* The marketplace callbacks typed into the form, one per line. Blank lines
+   * and repeats are dropped here so the request carries what the operator
+   * meant; the bridge still validates every URL and refuses the rest. */
+  function marketplaceRedirects(text) {
+    const seen = [];
+    for (const line of String(text || '').split('\n')) {
+      const url = line.trim();
+      if (url && !seen.includes(url)) seen.push(url);
+    }
+    return seen;
+  }
+
   /* The creation request. The key set and every value are what the page this
    * replaces sent; `requestId` is passed in so the caller owns the one place
-   * an ID is minted. */
+   * an ID is minted. An unused callback list is left out entirely, so a
+   * creation that names none sends exactly the body it sent before. */
   function creationBody(form) {
+    const redirects = marketplaceRedirects(form.marketplace_redirects);
     return {
       template: form.template,
       name: form.name,
@@ -327,6 +342,7 @@
       hosts: form.profiles.map((_, index) => form.hosts[index] || ''),
       swarm_domain: (form.swarm_domain || '').trim().toLowerCase(),
       pki_domain: (form.pki_domain || '').trim().toLowerCase(),
+      ...(redirects.length ? { marketplace_redirects: redirects } : {}),
     };
   }
 
@@ -682,6 +698,7 @@
   function controls(disabled) {
     busy = disabled;
     for (const id of ['template', 'name', 'image', 'submit', 'add-node', 'swarm_domain',
+      'marketplace-redirects',
       'pki_domain', 'suggest-domains', 'view-template', 'new-template', 'template-name',
       'provider-directory', 'save-template', 'cancel-template', 'publication-mode']) {
       byId(id).disabled = disabled;
@@ -819,6 +836,7 @@
     const image = selectedImage();
     const template = listOf(catalog.templates).find((entry) => entry.id === byId('template').value);
     const mode = byId('publication-mode').value;
+    const redirects = marketplaceRedirects(byId('marketplace-redirects').value);
     const answer = await requests().ask({
       question: COPY.confirmQuestion(name, count),
       items: [
@@ -828,6 +846,9 @@
         COPY.confirmSwarm(byId('swarm_domain').value.trim() || COPY.defaultDomain),
         COPY.confirmPki(byId('pki_domain').value.trim() || COPY.defaultDomain),
         COPY.confirmPublication(mode),
+        /* An operator confirms which marketplaces the new cloud will trust;
+           the list cannot be changed after the cloud is created. */
+        ...(redirects.length ? [COPY.confirmMarketplaces(redirects)] : []),
       ],
       lines: [COPY.confirmAdvisory, COPY.confirmRetains],
       confirm: COPY.confirmButton,
@@ -859,6 +880,7 @@
       publication_mode: byId('publication-mode').value,
       swarm_domain: byId('swarm_domain').value,
       pki_domain: byId('pki_domain').value,
+      marketplace_redirects: byId('marketplace-redirects').value,
     });
     /* Stored before the POST, so a reload mid-flight finds the same request
      * ID and follows it instead of creating a second one. */
@@ -1048,6 +1070,7 @@
           automatic[id] = false;
         }
       }
+      byId('marketplace-redirects').value = listOf(pending.marketplace_redirects).join('\n');
       record(logger().event({
         tone: 'wait',
         lead: COPY.logResuming,
@@ -1089,6 +1112,7 @@
     publicationState,
     submitGate,
     suggestDomains,
+    marketplaceRedirects,
     creationBody,
     outcomeSentence,
     progressEvent,

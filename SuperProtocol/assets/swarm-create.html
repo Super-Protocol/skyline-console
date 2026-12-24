@@ -109,6 +109,14 @@
             </div>
             <p class="sp-hint" id="domains"></p>
           </div>
+          <div class="sp-field sp-field-wide">
+            <label for="marketplace-redirects">Marketplace callback URLs</label>
+            <textarea id="marketplace-redirects" rows="3"
+                      placeholder="https://marketplace.example.com/oauth/callback" disabled></textarea>
+            <p class="sp-hint">Optional, one https URL per line, at most eight. Added to the
+              marketplace client the provider configuration already publishes, which keeps
+              working. A cloud's callbacks are fixed when it is created.</p>
+          </div>
         </div>
       </fieldset>
 
